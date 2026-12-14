@@ -1,0 +1,2842 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RED 5: 화성 300초 생존기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-base: #252422;
+      --bg-surface: #403D39;
+      --bg-elevated: #4A4641;
+      --text-muted: #CCC5B9;
+      --text-primary: #FFFCF2;
+      --accent: #EB5E28;
+      --border-subtle: rgba(204, 197, 185, 0.2);
+      --border-strong: rgba(204, 197, 185, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: "Inter", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Flat Matte Surfaces (Zero Gradients) */
+    .surface-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .surface-recessed {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .dashed-divider {
+      border-bottom: 1px dashed rgba(204, 197, 185, 0.24);
+    }
+
+    /* Primary & Secondary Flat Buttons */
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      transition: opacity 0.12s ease, transform 0.1s ease;
+    }
+    .btn-accent:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+    .btn-accent:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .btn-accent:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-flat {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+    .btn-flat:hover:not(:disabled) {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+    .btn-flat:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .btn-flat:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* Icon + Label Utility Button */
+    .icon-label-btn {
+      min-width: 48px;
+      min-height: 44px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1;
+    }
+
+    .icon-label-text {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Pill Toggle Switch */
+    .pill-switch {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9999px;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .pill-option {
+      border-radius: 9999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .pill-option.active {
+      background-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    /* Tool Mode Vertical Icon+Label Buttons */
+    .tool-btn {
+      min-height: 42px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background-color: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .tool-btn:hover {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .tool-btn.active {
+      background-color: var(--accent);
+      color: var(--text-primary);
+      border-color: var(--accent);
+    }
+    .tool-btn.active .tool-btn-label {
+      color: var(--text-primary);
+    }
+
+    /* Commander & Building Cards */
+    .cmd-card {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .cmd-card:hover {
+      border-color: var(--border-strong);
+    }
+    .cmd-card.selected {
+      border-color: var(--accent);
+      background-color: #2C2926;
+    }
+
+    .build-slot {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      min-height: 62px;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .build-slot:hover {
+      border-color: var(--border-strong);
+    }
+    .build-slot.active {
+      background-color: #2E2622;
+      border-color: var(--accent);
+    }
+
+    @keyframes borderBlink {
+      0%, 100% { border-color: var(--accent); }
+      50% { border-color: var(--text-primary); }
+    }
+    .danger-blink {
+      animation: borderBlink 0.75s infinite;
+    }
+
+    #gameCanvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .modal-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .modal-scroll::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(204, 197, 185, 0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-[100dvh] overflow-hidden">
+
+  <!-- ==================== FULLSCREEN GAME SHELL ==================== -->
+  <div id="appShell" class="w-full h-full flex flex-col overflow-hidden relative">
+
+    <!-- ==================== 1. IN-GAME TOP HUD ==================== -->
+    <header id="playingHudTop" class="hidden shrink-0 z-20 px-2 pt-2 sm:px-3 sm:pt-2.5">
+      <div class="surface-panel rounded-2xl px-2 py-1.5 sm:px-3 sm:py-2 flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+
+          <!-- Left: Timer Ring + Weather -->
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Timer Ring -->
+            <div class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-2">
+              <div class="flex flex-col items-center justify-center leading-none shrink-0">
+                <div class="relative w-7 h-7 flex items-center justify-center">
+                  <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(204,197,185,0.22)" stroke-width="3" />
+                    <circle id="hudTimerRing" cx="18" cy="18" r="14" fill="none" stroke="#EB5E28" stroke-width="3"
+                      stroke-dasharray="87.96" stroke-dashoffset="0" stroke-linecap="round" />
+                  </svg>
+                  <span class="absolute text-[9px] font-mono-num font-bold text-[#FFFCF2]" id="hudSolShort">1</span>
+                </div>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">남은시간</span>
+              </div>
+              <div class="leading-tight">
+                <div id="hudTimer" class="font-mono-num text-sm sm:text-base font-extrabold text-[#FFFCF2]">05:00</div>
+                <div id="hudSol" class="font-mono-num text-[10px] text-[#CCC5B9]">1/50솔</div>
+              </div>
+            </div>
+
+            <!-- Weather Indicator -->
+            <div id="hudWeatherBox" class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-1.5">
+              <div class="flex flex-col items-center justify-center leading-none">
+                <span id="hudWeatherIcon" class="w-4 h-4 text-[#CCC5B9]"></span>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">날씨</span>
+              </div>
+              <span id="hudWeatherText" class="text-[11px] font-bold text-[#FFFCF2] whitespace-nowrap">맑음</span>
+            </div>
+          </div>
+
+          <!-- Center: 4 Core Resource Gauges (Each Icon + Small Korean Label Underneath) -->
+          <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
+            <!-- Power -->
+            <div id="resPowerBox" class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-1.5">
+              <div class="flex flex-col items-center justify-center leading-none shrink-0">
+                <span class="w-4 h-4 text-[#EB5E28]" data-icon="bolt"></span>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">전력</span>
+              </div>
+              <div class="leading-tight">
+                <div class="font-mono-num text-xs font-bold text-[#FFFCF2]">
+                  <span id="hudPowerGen">10</span><span class="text-[#CCC5B9]">/</span><span id="hudPowerUse">0</span>
+                </div>
+                <div id="hudPowerDelta" class="font-mono-num text-[10px] text-[#CCC5B9]">+10</div>
+              </div>
+            </div>
+
+            <!-- Oxygen -->
+            <div id="resO2Box" class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-1.5">
+              <div class="flex flex-col items-center justify-center leading-none shrink-0">
+                <div class="relative w-6 h-6 flex items-center justify-center">
+                  <svg class="w-6 h-6 -rotate-90" viewBox="0 0 32 32">
+                    <circle cx="16" cy="16" r="12" fill="none" stroke="rgba(204,197,185,0.22)" stroke-width="3" />
+                    <circle id="hudO2Ring" cx="16" cy="16" r="12" fill="none" stroke="#FFFCF2" stroke-width="3"
+                      stroke-dasharray="75.4" stroke-dashoffset="15" stroke-linecap="round" />
+                  </svg>
+                  <span class="w-2.5 h-2.5 text-[#FFFCF2] absolute" data-icon="o2"></span>
+                </div>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">산소</span>
+              </div>
+              <div class="leading-tight">
+                <div id="hudO2Val" class="font-mono-num text-xs font-bold text-[#FFFCF2]">80%</div>
+                <div id="hudO2Delta" class="font-mono-num text-[10px] text-[#CCC5B9]">-0.2/s</div>
+              </div>
+            </div>
+
+            <!-- Minerals -->
+            <div class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-1.5">
+              <div class="flex flex-col items-center justify-center leading-none shrink-0">
+                <span class="w-4 h-4 text-[#CCC5B9]" data-icon="mineral"></span>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">광물</span>
+              </div>
+              <div class="leading-tight">
+                <div id="hudMinVal" class="font-mono-num text-xs font-bold text-[#FFFCF2]">120</div>
+                <div id="hudMinDelta" class="font-mono-num text-[10px] text-[#CCC5B9]">+1.0/s</div>
+              </div>
+            </div>
+
+            <!-- Population -->
+            <div class="surface-recessed rounded-xl px-2 py-1 flex items-center gap-1.5">
+              <div class="flex flex-col items-center justify-center leading-none shrink-0">
+                <span class="w-4 h-4 text-[#CCC5B9]" data-icon="user"></span>
+                <span class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">인구</span>
+              </div>
+              <div class="leading-tight">
+                <div class="font-mono-num text-xs font-bold text-[#FFFCF2]">
+                  <span id="hudPopVal">10</span><span class="text-[#CCC5B9]">/</span><span id="hudPopMax">10</span>
+                </div>
+                <div id="hudPopStatus" class="text-[10px] text-[#CCC5B9]">안정</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Utility Icon Buttons -->
+          <div class="flex items-center gap-1">
+            <button id="btnHudHelp" class="btn-flat icon-label-btn" title="도움말 (H)">
+              <span class="w-4 h-4 text-[#FFFCF2]" data-icon="help"></span>
+              <span class="icon-label-text">도움말</span>
+            </button>
+            <button id="btnHudMute" class="btn-flat icon-label-btn" title="소리 토글">
+              <span class="w-4 h-4 text-[#FFFCF2]" id="hudMuteIcon" data-icon="soundOn"></span>
+              <span class="icon-label-text" id="hudMuteLabel">소리</span>
+            </button>
+            <button id="btnHudQuit" class="btn-flat icon-label-btn" title="로비로 이동">
+              <span class="w-4 h-4 text-[#FFFCF2]" data-icon="home"></span>
+              <span class="icon-label-text">로비</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Clean Horizontal Timeline Track -->
+        <div class="relative w-full h-1.5 bg-[#252422] rounded-full overflow-visible">
+          <div id="hudTimelineBar" class="h-full bg-[#EB5E28] rounded-full transition-all duration-300" style="width: 0%"></div>
+          <div class="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#CCC5B9]" style="left: 30%" title="1:30 약한 모래폭풍"></div>
+          <div class="absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#EB5E28]" style="left: 50%" title="2:30 소규모 운석우"></div>
+          <div class="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#EB5E28] border border-[#FFFCF2]" style="left: 80%" title="4:00 파이널 복합 재난"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 2. CANVAS WORKSPACE ==================== -->
+    <main id="canvasContainer" class="relative flex-1 min-h-0 w-full overflow-hidden">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Floating Event Ticker & Suffocation Warning -->
+      <div class="pointer-events-none absolute top-2 left-0 right-0 flex flex-col items-center gap-1.5 px-3 z-10">
+        <div id="suffocationBanner" class="hidden danger-blink px-3.5 py-1.5 rounded-full bg-[#252422] border-2 border-[#EB5E28] text-[#FFFCF2] text-xs font-bold flex items-center gap-2">
+          <span class="w-3.5 h-3.5 text-[#EB5E28]" data-icon="alert"></span>
+          <span>산소 고갈 — 질식까지 <span id="suffocationSec" class="font-mono-num text-[#EB5E28]">10.0</span>초</span>
+        </div>
+        <div id="eventTicker" class="opacity-0 transition-opacity duration-200 px-3.5 py-1 rounded-full bg-[#403D39] border border-[rgba(204,197,185,0.28)] text-[11px] sm:text-xs font-semibold text-[#FFFCF2]">
+          임무 개시
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== 3. IN-GAME BOTTOM DOCK ==================== -->
+    <footer id="playingHudBottom" class="hidden shrink-0 z-20 px-2 pb-2 sm:px-3 sm:pb-2.5 flex flex-col items-center gap-1.5">
+      <!-- Action Mode Bar & Contextual Tile Quick-Action Strip -->
+      <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-1.5">
+        <!-- 4 Action Mode Buttons -->
+        <div class="surface-recessed rounded-xl p-1 inline-flex items-center gap-1" role="group" aria-label="조작 모드">
+          <button id="toolBuildBtn" type="button" class="tool-btn active">
+            <span class="w-4 h-4" data-icon="plus"></span>
+            <span class="tool-btn-label text-[10px] font-bold">건설</span>
+          </button>
+          <button id="toolRepairBtn" type="button" class="tool-btn">
+            <span class="w-4 h-4" data-icon="wrench"></span>
+            <span class="tool-btn-label text-[10px] font-bold">수리</span>
+          </button>
+          <button id="toolPowerBtn" type="button" class="tool-btn">
+            <span class="w-4 h-4" data-icon="power"></span>
+            <span class="tool-btn-label text-[10px] font-bold">전원</span>
+          </button>
+          <button id="toolClearBtn" type="button" class="tool-btn">
+            <span class="w-4 h-4" data-icon="trash"></span>
+            <span class="tool-btn-label text-[10px] font-bold">철거</span>
+          </button>
+        </div>
+
+        <!-- Contextual Inspector & Quick-Action Buttons -->
+        <div id="inspectorStrip" class="flex-1 min-w-[200px] surface-panel rounded-xl px-2.5 py-1 flex items-center justify-between gap-2">
+          <span id="inspectorText" class="text-[11px] sm:text-xs text-[#CCC5B9] truncate">건물을 선택하거나 타일을 탭하세요</span>
+          <div id="inspectorActions" class="hidden items-center gap-1 shrink-0">
+            <button id="btnQuickRepair" class="btn-accent rounded-lg px-2 py-1 flex flex-col items-center justify-center leading-none">
+              <span class="w-3.5 h-3.5" data-icon="wrench"></span>
+              <span class="text-[9px] font-bold mt-0.5">수리 -15</span>
+            </button>
+            <button id="btnQuickPower" class="btn-flat rounded-lg px-2 py-1 flex flex-col items-center justify-center leading-none">
+              <span class="w-3.5 h-3.5 text-[#FFFCF2]" data-icon="power"></span>
+              <span id="btnQuickPowerLabel" class="text-[9px] font-bold text-[#CCC5B9] mt-0.5">끄기</span>
+            </button>
+            <button id="btnQuickClear" class="btn-flat rounded-lg px-2 py-1 flex flex-col items-center justify-center leading-none border-[#EB5E28]">
+              <span class="w-3.5 h-3.5 text-[#EB5E28]" data-icon="trash"></span>
+              <span id="btnQuickClearLabel" class="text-[9px] font-bold text-[#EB5E28] mt-0.5">철거</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Building Slots -->
+      <div id="buildDock" class="surface-panel rounded-2xl p-1.5 grid grid-cols-3 sm:grid-cols-6 gap-1.5 w-full max-w-4xl">
+        <!-- Populated by JS -->
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== 4. LOBBY SCREEN OVERLAY (CLEAN TITLE ONLY) ==================== -->
+  <div id="lobbyScreen" class="fixed inset-0 z-30 bg-[#252422] flex flex-col justify-between p-3 sm:p-5 overflow-y-auto modal-scroll">
+    <!-- Clean Top Bar: Korean Title Only + Utility Buttons -->
+    <div class="w-full max-w-4xl mx-auto flex items-center justify-between gap-3 shrink-0 pb-3 dashed-divider">
+      <h1 class="text-lg sm:text-2xl font-black tracking-tight text-[#FFFCF2]">
+        RED 5: 화성 300초 생존기
+      </h1>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnLobbyHelp" class="btn-flat icon-label-btn">
+          <span class="w-4 h-4 text-[#FFFCF2]" data-icon="help"></span>
+          <span class="icon-label-text">도움말</span>
+        </button>
+        <button id="btnLobbyLeaderboard" class="btn-flat icon-label-btn">
+          <span class="w-4 h-4 text-[#EB5E28]" data-icon="trophy"></span>
+          <span class="icon-label-text">리더보드</span>
+        </button>
+        <button id="btnLobbyMute" class="btn-flat icon-label-btn">
+          <span class="w-4 h-4 text-[#FFFCF2]" id="lobbyMuteIcon" data-icon="soundOn"></span>
+          <span class="icon-label-text" id="lobbyMuteLabel">소리</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Lobby Content -->
+    <div class="w-full max-w-4xl mx-auto my-auto py-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+        <!-- Left: Commander Selection -->
+        <div class="md:col-span-7 surface-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between pb-2.5 mb-2.5 dashed-divider">
+            <h2 class="text-xs font-bold text-[#FFFCF2]">사령관 선택</h2>
+            <span class="text-[11px] text-[#CCC5B9]">패시브 특성 1종 적용</span>
+          </div>
+          <div id="commanderList" class="grid grid-cols-1 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Right: Deployment Setup -->
+        <div class="md:col-span-5 surface-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3.5">
+            <div class="pb-2.5 dashed-divider">
+              <h2 class="text-xs font-bold text-[#FFFCF2]">출격 설정</h2>
+            </div>
+
+            <!-- Nickname -->
+            <div>
+              <label for="nicknameInput" class="block text-xs font-bold text-[#CCC5B9] mb-1.5">닉네임</label>
+              <div class="relative">
+                <input
+                  id="nicknameInput"
+                  type="text"
+                  maxlength="12"
+                  autocomplete="off"
+                  placeholder="2~12자 (한글/영문/숫자/-/_)"
+                  class="w-full px-3 py-2.5 pr-12 rounded-xl bg-[#252422] border border-[rgba(204,197,185,0.28)] text-sm font-bold text-[#FFFCF2] focus:outline-none focus:border-[#EB5E28]"
+                />
+                <button id="btnRandomNick" type="button" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-[#403D39] hover:bg-[#4A4641] flex flex-col items-center justify-center leading-none text-[#CCC5B9]" title="랜덤 닉네임">
+                  <span class="w-3.5 h-3.5" data-icon="refresh"></span>
+                  <span class="text-[8px] font-bold mt-0.5">랜덤</span>
+                </button>
+              </div>
+              <div id="nicknameError" class="text-[11px] text-[#EB5E28] mt-1 h-4 font-semibold"></div>
+            </div>
+
+            <!-- Mode Pill Toggle -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-[#CCC5B9]">작전 모드</span>
+                <span id="dailySeedLabel" class="text-[10px] font-mono-num text-[#CCC5B9]">무작위 지형</span>
+              </div>
+              <div class="pill-switch w-full grid grid-cols-2">
+                <button id="modeStandardBtn" type="button" class="pill-option active w-full py-2">표준 작전</button>
+                <button id="modeDailyBtn" type="button" class="pill-option w-full py-2">오늘의 화성</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnStartMission" class="btn-accent w-full py-3.5 rounded-xl text-sm sm:text-base font-black tracking-wide flex items-center justify-center gap-2">
+            <span class="w-4 h-4" data-icon="play"></span>
+            <span>임무 시작 (5:00)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Minimal Control Hint -->
+    <div class="w-full max-w-4xl mx-auto text-center text-[11px] text-[#CCC5B9] shrink-0 pt-2">
+      PC: 좌클릭(건설/수리) · 우클릭(전원) · 단축키 1~6, X(철거), H &nbsp;|&nbsp; 모바일: 하단 모드 버튼 및 타일 탭
+    </div>
+  </div>
+
+  <!-- ==================== 5. DILEMMA MODAL (0.2x SLOW) ==================== -->
+  <div id="dilemmaModal" class="hidden fixed inset-0 z-40 bg-[rgba(37,36,34,0.86)] flex items-center justify-center p-4">
+    <div class="surface-panel w-full max-w-md rounded-2xl p-5 border-[#EB5E28]">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-mono-num font-bold text-[#EB5E28] flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5" data-icon="alert"></span>
+          <span>돌발 상황 (0.2x 감속)</span>
+        </span>
+        <span id="dilemmaTimerText" class="font-mono-num text-xs font-bold text-[#FFFCF2]">4.0s</span>
+      </div>
+      <div class="w-full h-1.5 bg-[#252422] rounded-full overflow-hidden mb-4">
+        <div id="dilemmaTimerBar" class="h-full bg-[#EB5E28]" style="width: 100%"></div>
+      </div>
+      <h3 id="dilemmaTitle" class="text-lg font-black text-[#FFFCF2] mb-1.5">딜레마</h3>
+      <p id="dilemmaDesc" class="text-xs sm:text-sm text-[#CCC5B9] mb-4 leading-relaxed"></p>
+      <div class="grid grid-cols-1 gap-2.5">
+        <button id="btnDilemmaA" class="text-left p-3.5 rounded-xl bg-[#252422] border border-[rgba(204,197,185,0.28)] hover:border-[#EB5E28] transition">
+          <div class="text-[11px] font-mono-num font-bold text-[#EB5E28] mb-0.5">선택 A</div>
+          <div id="dilemmaTextA" class="text-xs sm:text-sm font-bold text-[#FFFCF2]"></div>
+        </button>
+        <button id="btnDilemmaB" class="text-left p-3.5 rounded-xl bg-[#252422] border border-[rgba(204,197,185,0.28)] hover:border-[#CCC5B9] transition">
+          <div class="text-[11px] font-mono-num font-bold text-[#CCC5B9] mb-0.5">선택 B (시간 초과 시 자동 선택)</div>
+          <div id="dilemmaTextB" class="text-xs sm:text-sm font-bold text-[#FFFCF2]"></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. RESULT SCREEN ==================== -->
+  <div id="resultScreen" class="hidden fixed inset-0 z-40 bg-[rgba(37,36,34,0.92)] flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-panel w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 dashed-divider flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <div id="resultBadge" class="text-[11px] font-bold text-[#EB5E28]">생존 성공</div>
+          <h2 id="resultTitle" class="text-xl sm:text-2xl font-black text-[#FFFCF2] mt-0.5">지구 보급선 착륙 성공</h2>
+          <div id="resultRankBanner" class="hidden mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EB5E28] text-[#FFFCF2] text-[11px] font-bold"></div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[10px] text-[#CCC5B9] font-bold">등급</div>
+          <div id="resultGrade" class="font-mono-num text-5xl font-black text-[#EB5E28] leading-none">S</div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto modal-scroll flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-7 surface-recessed rounded-xl p-3.5 text-xs sm:text-sm">
+            <div class="text-[11px] font-bold text-[#CCC5B9] pb-2 mb-2 dashed-divider">점수 정산 내역</div>
+            <div id="scoreBreakdownList" class="space-y-1.5 font-mono-num"></div>
+            <div class="mt-3 pt-2.5 border-t border-[rgba(204,197,185,0.22)] flex justify-between items-center font-black text-[#FFFCF2]">
+              <span>최종 점수</span>
+              <span id="resultTotalScore" class="font-mono-num text-xl text-[#EB5E28]">0</span>
+            </div>
+            <div id="resultStatsSummary" class="mt-2.5 text-[11px] text-[#CCC5B9] flex flex-wrap gap-x-3 gap-y-1"></div>
+          </div>
+
+          <div class="sm:col-span-5 surface-recessed rounded-xl p-3 flex flex-col items-center justify-center">
+            <div class="text-[11px] text-[#CCC5B9] mb-2 font-bold">최종 기지 스냅샷 (7×7)</div>
+            <canvas id="minimapCanvas" width="190" height="160" class="rounded-lg bg-[#252422]"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 border-t border-[rgba(204,197,185,0.2)] grid grid-cols-3 gap-2 shrink-0">
+        <button id="btnQuickRestart" class="btn-accent py-2.5 rounded-xl flex flex-col items-center justify-center gap-1">
+          <span class="w-4 h-4" data-icon="refresh"></span>
+          <span class="text-[11px] font-bold">1초 만에 재도전</span>
+        </button>
+        <button id="btnResultLeaderboard" class="btn-flat py-2.5 rounded-xl flex flex-col items-center justify-center gap-1">
+          <span class="w-4 h-4 text-[#EB5E28]" data-icon="trophy"></span>
+          <span class="text-[11px] font-bold text-[#FFFCF2]">리더보드 보기</span>
+        </button>
+        <button id="btnResultLobby" class="btn-flat py-2.5 rounded-xl flex flex-col items-center justify-center gap-1">
+          <span class="w-4 h-4 text-[#CCC5B9]" data-icon="home"></span>
+          <span class="text-[11px] font-bold text-[#FFFCF2]">로비로</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. HOW-TO-PLAY MODAL (3 SLIDES) ==================== -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-[rgba(37,36,34,0.88)] flex items-center justify-center p-3 sm:p-4">
+    <div class="surface-panel w-full max-w-lg max-h-[92dvh] rounded-2xl flex flex-col overflow-hidden">
+      <div class="p-4 dashed-divider flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="helpSlideTitle" class="text-sm sm:text-base font-black text-[#FFFCF2]">도움말</h3>
+          <div id="helpPauseBadge" class="hidden text-[11px] font-mono-num text-[#EB5E28] font-bold mt-0.5"></div>
+        </div>
+        <button id="btnCloseHelp" class="btn-flat icon-label-btn">
+          <span class="w-4 h-4" data-icon="close"></span>
+          <span class="icon-label-text">닫기</span>
+        </button>
+      </div>
+
+      <div id="helpSlideBody" class="p-4 overflow-y-auto modal-scroll flex-1 text-xs sm:text-sm text-[#FFFCF2] leading-relaxed">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="p-4 border-t border-[rgba(204,197,185,0.2)] flex items-center justify-between shrink-0">
+        <button id="btnHelpPrev" class="btn-flat px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          <span class="w-3.5 h-3.5" data-icon="chevLeft"></span><span>이전</span>
+        </button>
+        <div id="helpDots" class="flex items-center gap-2"></div>
+        <button id="btnHelpNext" class="btn-accent px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          <span id="helpNextLabel">다음</span><span class="w-3.5 h-3.5" data-icon="chevRight"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. LEADERBOARD MODAL (REAL RECORDS ONLY) ==================== -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 z-50 bg-[rgba(37,36,34,0.88)] flex items-center justify-center p-3 sm:p-4">
+    <div class="surface-panel w-full max-w-2xl max-h-[90dvh] rounded-2xl flex flex-col overflow-hidden">
+      <div class="p-4 dashed-divider flex items-center justify-between shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-black text-[#FFFCF2] flex items-center gap-2">
+              <span class="w-4 h-4 text-[#EB5E28]" data-icon="trophy"></span>
+              <span>리더보드</span>
+            </h3>
+            <span id="lbSourceBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#252422] border border-[rgba(204,197,185,0.28)] text-[#CCC5B9]">
+              연결 확인 중
+            </span>
+          </div>
+          <div id="lbResetTimer" class="text-[11px] text-[#CCC5B9] font-mono-num mt-0.5">오늘의 화성 초기화까지 --:--:--</div>
+        </div>
+        <button id="btnCloseLeaderboard" class="btn-flat icon-label-btn">
+          <span class="w-4 h-4" data-icon="close"></span>
+          <span class="icon-label-text">닫기</span>
+        </button>
+      </div>
+
+      <div class="px-4 pt-3 pb-2 shrink-0">
+        <div class="pill-switch w-full grid grid-cols-2">
+          <button id="tabLbDaily" type="button" class="pill-option active w-full py-1.5">오늘의 화성</button>
+          <button id="tabLbAll" type="button" class="pill-option w-full py-1.5">역대 최고 기록</button>
+        </div>
+      </div>
+
+      <div class="px-4 flex-1 overflow-y-auto modal-scroll">
+        <!-- Empty State -->
+        <div id="lbEmptyState" class="hidden py-12 px-4 flex flex-col items-center justify-center text-center">
+          <div class="w-12 h-12 rounded-2xl bg-[#252422] border border-[rgba(204,197,185,0.22)] flex items-center justify-center text-[#CCC5B9] mb-3">
+            <span class="w-6 h-6" data-icon="trophy"></span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-[#FFFCF2] mb-1">아직 등록된 실제 기록이 없습니다.</p>
+          <p class="text-[11px] sm:text-xs text-[#CCC5B9]">첫 번째 화성 개척자가 되어 기록을 남겨보세요.</p>
+        </div>
+
+        <!-- Records Table -->
+        <table id="lbTable" class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 bg-[#403D39] text-[#CCC5B9] text-[11px] dashed-divider">
+            <tr>
+              <th class="py-2 px-2">순위</th>
+              <th class="py-2 px-2">사령관</th>
+              <th class="py-2 px-2">닉네임</th>
+              <th class="py-2 px-2 text-right">점수</th>
+              <th class="py-2 px-2 text-right hidden sm:table-cell">솔 / 인구</th>
+              <th class="py-2 px-2 text-center">등급</th>
+            </tr>
+          </thead>
+          <tbody id="lbTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="p-3.5 m-4 mt-2 surface-recessed rounded-xl flex items-center justify-between text-xs shrink-0">
+        <span class="text-[#CCC5B9] font-bold">내 최고 기록</span>
+        <span id="lbMyBestText" class="font-mono-num text-[#EB5E28] font-bold">기록 없음</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 9. QUIT CONFIRM MODAL ==================== -->
+  <div id="quitModal" class="hidden fixed inset-0 z-50 bg-[rgba(37,36,34,0.88)] flex items-center justify-center p-4">
+    <div class="surface-panel w-full max-w-sm rounded-2xl p-5 text-center">
+      <div class="w-10 h-10 rounded-full bg-[#252422] border border-[rgba(204,197,185,0.25)] text-[#EB5E28] flex items-center justify-center mx-auto mb-3">
+        <span class="w-5 h-5" data-icon="alert"></span>
+      </div>
+      <h3 class="text-base font-black text-[#FFFCF2] mb-1">로비로 이동하시겠습니까?</h3>
+      <p class="text-xs text-[#CCC5B9] mb-4">현재 진행 중인 기지 데이터는 저장되지 않습니다.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelQuit" class="btn-flat py-2.5 rounded-xl text-xs font-bold">계속 생존</button>
+        <button id="btnConfirmQuit" class="btn-accent py-2.5 rounded-xl text-xs font-bold">로비로 이동</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /*************************************************************************
+     * RED 5: 화성 300초 생존기 — Real-Records-Only Global Leaderboard Edition
+     *************************************************************************/
+
+    // ==================== 0. WIPE LEGACY MOCK LEADERBOARD KEYS ====================
+    try {
+      localStorage.removeItem('red5_leaderboard');
+      localStorage.removeItem('red5_leaderboard_v1');
+    } catch (e) {}
+
+    const REAL_LB_KEY = 'red5_real_leaderboard_v2';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    let fbDb = null;
+    let fbAuth = null;
+    let fbUser = null;
+    let fbConnected = false;
+    let leaderboardEntries = []; // Always starts 100% empty; populated ONLY with real player records
+
+    function loadLocalRealLeaderboard() {
+      try {
+        const raw = localStorage.getItem(REAL_LB_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalRealLeaderboard(entries) {
+      try {
+        localStorage.setItem(REAL_LB_KEY, JSON.stringify(entries));
+      } catch (e) {}
+    }
+
+    function updateLbSourceBadge() {
+      const badge = document.getElementById('lbSourceBadge');
+      if (!badge) return;
+      if (fbConnected) {
+        badge.textContent = '실시간 글로벌 기록';
+        badge.style.color = '#EB5E28';
+        badge.style.borderColor = '#EB5E28';
+      } else {
+        badge.textContent = '로컬 실제 기록';
+        badge.style.color = '#CCC5B9';
+        badge.style.borderColor = 'rgba(204,197,185,0.28)';
+      }
+    }
+
+    async function initFirebaseLeaderboard() {
+      // Always start with clean local real records first (empty if none played)
+      leaderboardEntries = loadLocalRealLeaderboard();
+      updateLbSourceBadge();
+
+      try {
+        const rawCfg = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        if (!rawCfg) return;
+        const firebaseConfig = typeof rawCfg === 'string' ? JSON.parse(rawCfg) : rawCfg;
+        if (!firebaseConfig || !firebaseConfig.apiKey) return;
+
+        const app = initializeApp(firebaseConfig);
+        fbAuth = getAuth(app);
+        fbDb = getFirestore(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operation
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(fbAuth, __initial_auth_token);
+          fbUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(fbAuth);
+          fbUser = cred.user;
+        }
+
+        if (!fbUser) return;
+        fbConnected = true;
+        updateLbSourceBadge();
+
+        // RULE 1 & RULE 2: Strict path, simple collection() query, sort/filter in JS memory
+        const colRef = collection(fbDb, 'artifacts', appId, 'public', 'data', 'red5_real_leaderboard_v2');
+        onSnapshot(
+          colRef,
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && typeof d.score === 'number' && d.nickname) {
+                list.push({ id: docSnap.id, ...d });
+              }
+            });
+            leaderboardEntries = list;
+            saveLocalRealLeaderboard(list);
+            if (!document.getElementById('leaderboardModal').classList.contains('hidden')) {
+              renderLeaderboardModal();
+            }
+          },
+          () => {
+            fbConnected = false;
+            updateLbSourceBadge();
+          }
+        );
+      } catch (err) {
+        fbConnected = false;
+        updateLbSourceBadge();
+      }
+    }
+
+    async function submitRealScore(entry) {
+      // Always save to local fallback immediately
+      const localList = loadLocalRealLeaderboard();
+      localList.push(entry);
+      saveLocalRealLeaderboard(localList);
+
+      if (!fbConnected || !fbDb || !fbUser) {
+        leaderboardEntries = localList;
+        return leaderboardEntries;
+      }
+
+      try {
+        const colRef = collection(fbDb, 'artifacts', appId, 'public', 'data', 'red5_real_leaderboard_v2');
+        await addDoc(colRef, {
+          playerId: entry.playerId,
+          nickname: entry.nickname,
+          commander: entry.commander,
+          mode: entry.mode,
+          seed: entry.seed,
+          score: entry.score,
+          grade: entry.grade,
+          survivedSols: entry.survivedSols,
+          finalPopulation: entry.finalPopulation,
+          createdAt: entry.createdAt
+        });
+      } catch (e) {
+        // Fallback already saved locally
+      }
+      return leaderboardEntries.length ? leaderboardEntries : localList;
+    }
+
+    // ==================== 1. MINIMALIST INLINE SVG ICON LIBRARY ====================
+    const ICONS = {
+      bolt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/></svg>`,
+      o2: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/></svg>`,
+      mineral: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><polyline points="4 7 12 12 20 7"/><line x1="12" y1="12" x2="12" y2="22"/></svg>`,
+      user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.8 3.1-6 7-6s7 2.2 7 6"/></svg>`,
+      power: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`,
+      wrench: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+      trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>`,
+      plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+      home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>`,
+      trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>`,
+      help: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>`,
+      soundOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>`,
+      soundOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`,
+      play: `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+      refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>`,
+      close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      chevLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+      chevRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+      alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 22 20 2 20 12 3"/><line x1="12" y1="10" x2="12" y2="14"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>`,
+      sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="19.1" x2="7.1" y2="16.9"/><line x1="16.9" y1="7.1" x2="19.1" y2="4.9"/></svg>`,
+      wind: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 4.5A2 2 0 1 1 11 8H2"/><path d="M12.5 19.5A2 2 0 1 0 14 16H2"/><path d="M17.5 7.5A2.5 2.5 0 1 1 19 12H2"/></svg>`,
+      meteor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="16" r="4"/><line x1="11" y1="13" x2="20" y2="4"/><line x1="15" y1="13" x2="21" y2="7"/></svg>`,
+      SOLAR: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="11" rx="1.5"/><line x1="9" y1="5" x2="9" y2="16"/><line x1="15" y1="5" x2="15" y2="16"/><line x1="3" y1="10.5" x2="21" y2="10.5"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>`,
+      REACTOR: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)"/></svg>`,
+      GREENHOUSE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M12 14c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z"/><path d="M12 11c4.5 0 7-2.5 7-7-4.5 0-7 2.5-7 7z"/></svg>`,
+      DRILL: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 18 4 12 20 6 4"/><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="9.5" y1="14" x2="14.5" y2="14"/></svg>`,
+      DOME: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18a9 9 0 0 1 18 0H3z"/><line x1="12" y1="9" x2="12" y2="18"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/></svg>`,
+      SHIELD: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/></svg>`
+    };
+
+    function hydrateStaticIcons() {
+      document.querySelectorAll('[data-icon]').forEach(el => {
+        const key = el.getAttribute('data-icon');
+        if (ICONS[key]) el.innerHTML = ICONS[key];
+      });
+    }
+
+    // ==================== 2. STRICT 5-COLOR PALETTE & GAME DATA ====================
+    const COLORS = {
+      base: '#252422',
+      surface: '#403D39',
+      muted: '#CCC5B9',
+      primary: '#FFFCF2',
+      accent: '#EB5E28'
+    };
+
+    const COMMANDERS = {
+      ENGINEER: {
+        id: 'ENGINEER',
+        name: '수석 엔지니어',
+        shortLabel: '엔지니어',
+        iconKey: 'wrench',
+        tag: '기본',
+        desc: '건설 비용 -15%(소수점 버림), 긴급 수리 회복량 50 → 75 HP'
+      },
+      BOTANIST: {
+        id: 'BOTANIST',
+        name: '우주 식물학자',
+        shortLabel: '식물학자',
+        iconKey: 'GREENHOUSE',
+        tag: '산소',
+        desc: '산소 온실 기본 생산 +25%, 수빙/주거돔 시너지 +40% → +60%'
+      },
+      MINER: {
+        id: 'MINER',
+        name: '행성 채굴가',
+        shortLabel: '채굴가',
+        iconKey: 'DRILL',
+        tag: '광물',
+        desc: '초기 광물 +40 (120 → 160), 채굴 드릴 생산 속도 +20%'
+      }
+    };
+
+    const BUILDINGS = {
+      SOLAR: { type: 'SOLAR', key: '1', name: '태양광 어레이', short: '태양광', cost: 25, maxHp: 60, power: 12, desc: '전력 +12 (폭풍 시 출력 급감)' },
+      REACTOR: { type: 'REACTOR', key: '2', name: '소형 원자로', short: '원자로', cost: 90, maxHp: 120, power: 40, desc: '전력 +40 (인접 주거돔 -20%)' },
+      GREENHOUSE: { type: 'GREENHOUSE', key: '3', name: '산소 온실', short: '온실', cost: 30, maxHp: 70, power: -6, o2: 1.8, desc: '산소 +1.8%/s (수빙/돔 +40%)' },
+      DRILL: { type: 'DRILL', key: '4', name: '채굴 드릴', short: '드릴', cost: 40, maxHp: 90, power: -8, min: 4.5, desc: '광물 +4.5/s (광맥 전용)' },
+      DOME: { type: 'DOME', key: '5', name: '주거 돔', short: '주거돔', cost: 50, maxHp: 80, power: -5, maxPop: 12, desc: '수용 +12 (인접 생산 +15%)' },
+      SHIELD: { type: 'SHIELD', key: '6', name: '방어 실드', short: '실드', cost: 75, maxHp: 100, power: -22, desc: '반경 1타일 운석/폭풍 방어' }
+    };
+
+    const BUILDING_ORDER = ['SOLAR', 'REACTOR', 'GREENHOUSE', 'DRILL', 'DOME', 'SHIELD'];
+
+    const DILEMMA_POOL = [
+      {
+        id: 'scrubber',
+        title: '산소 스크러버 과부하',
+        desc: '중앙 정화 장치에 화성 먼지가 누적되어 산소 효율이 급락하고 있습니다.',
+        textA: '광물 35 소모해 즉시 정비',
+        textB: '25초간 산소 생산량 -35% 감수',
+        canA: (g) => g.resources.minerals >= 35,
+        applyA: (g) => { g.resources.minerals -= 35; showTicker('산소 스크러버 정비 완료 (-35 광물)'); },
+        applyB: (g) => { g.buffs.o2PenaltyEnd = g.elapsedSeconds + 25; showTicker('25초간 산소 생산량 -35%'); }
+      },
+      {
+        id: 'cargo',
+        title: '궤도 화물 낙하산 이탈',
+        desc: '궤도에서 투하된 광물 컨테이너가 기지 구역으로 고속 낙하 중입니다.',
+        textA: '광물 +60 획득 (단, 무작위 건물 1채에 45 피해)',
+        textB: '안전을 위해 회수 포기',
+        canA: () => true,
+        applyA: (g) => {
+          g.resources.minerals += 60;
+          const built = g.tileList.filter(t => t.building && !t.building.isRuined);
+          if (built.length > 0) damageBuilding(built[Math.floor(g.rng() * built.length)], 45, '-45 HP');
+          showTicker('화물 회수 (+60 광물) — 일부 충격 발생');
+        },
+        applyB: () => showTicker('화물 회수 포기 — 기지 안전 유지')
+      },
+      {
+        id: 'overclock',
+        title: '고효율 전력 배분 프로토콜',
+        desc: '배전망 전압을 일시적으로 높여 모든 시설을 오버클럭할 수 있습니다.',
+        textA: '30초간 모든 생산량 +25% (전력 소모 +30%)',
+        textB: '현 상태 유지',
+        canA: () => true,
+        applyA: (g) => { g.buffs.overclockEnd = g.elapsedSeconds + 30; showTicker('30초간 오버클럭 가동 (생산 +25% / 소비 +30%)'); },
+        applyB: () => showTicker('표준 전력 프로토콜 유지')
+      },
+      {
+        id: 'hotspring',
+        title: '지하 온천맥 발견',
+        desc: '시추 센서에서 지하 수증기 포켓이 감지되었습니다.',
+        textA: '광물 40 투자해 산소 +30% 즉시 회복',
+        textB: '광물 +25만 안전하게 채취',
+        canA: (g) => g.resources.minerals >= 40,
+        applyA: (g) => { g.resources.minerals -= 40; g.resources.oxygen = Math.min(100, g.resources.oxygen + 30); showTicker('지하 수증기 추출 완료 (산소 +30%)'); },
+        applyB: (g) => { g.resources.minerals += 25; showTicker('주변 광맥 채취 완료 (+25 광물)'); }
+      },
+      {
+        id: 'static',
+        title: '태양광 패널 정전기 방전',
+        desc: '대기 정전기를 태양광 어레이에 유도해 순간 출력을 높일 수 있습니다.',
+        textA: '20초간 태양광 +50% (종료 후 15초간 출력 0)',
+        textB: '안정 출력 유지',
+        canA: () => true,
+        applyA: (g) => { g.buffs.solarBoostEnd = g.elapsedSeconds + 20; g.buffs.solarDeadEnd = g.elapsedSeconds + 35; showTicker('태양광 과충전 (+50%, 20초 후 15초간 정지)'); },
+        applyB: () => showTicker('태양광 안정 출력 유지')
+      },
+      {
+        id: 'beacon',
+        title: '구조선 조기 신호 수신',
+        desc: '보급선과의 직통 비콘을 가동해 추가 평가 점수를 확보할 수 있습니다.',
+        textA: '최종 점수 +500점 (남은 시간 폭풍 피해 +25%)',
+        textB: '표준 규약 준수',
+        canA: () => true,
+        applyA: (g) => { g.bonusScore += 500; g.buffs.stormDamageMult = 1.25; showTicker('조기 비콘 가동 (+500점 확보, 폭풍 피해 +25%)'); },
+        applyB: () => showTicker('표준 통신 규약 유지')
+      }
+    ];
+
+    const PROFANITY_LIST = ['시발', '씨발', '병신', '개새끼', '존나', 'fuck', 'shit', 'bitch', 'asshole'];
+    const CALLSIGN_PREFIX = ['Ares', 'Valles', 'Phobos', 'Deimos', 'Olympus', 'Tharsis', 'Elysium', 'Nova'];
+
+    // ==================== 3. SEEDED PRNG ====================
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return (h >>> 0);
+    }
+
+    function createRNG(seedStr) {
+      let a = hashString(seedStr);
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getTodaySeed() {
+      const now = new Date();
+      return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function shuffleWithRNG(arr, rng) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // ==================== 4. WEB AUDIO API PROCEDURAL SYNTH ====================
+    const Sound = {
+      ctx: null,
+      muted: false,
+      windNode: null,
+      windGain: null,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.windGain && this.ctx) {
+          this.windGain.gain.setTargetAtTime(this.muted ? 0 : 0.035, this.ctx.currentTime, 0.1);
+        }
+        const iconHtml = this.muted ? ICONS.soundOff : ICONS.soundOn;
+        const labelText = this.muted ? '음소거' : '소리';
+        document.getElementById('lobbyMuteIcon').innerHTML = iconHtml;
+        document.getElementById('hudMuteIcon').innerHTML = iconHtml;
+        document.getElementById('lobbyMuteLabel').textContent = labelText;
+        document.getElementById('hudMuteLabel').textContent = labelText;
+      },
+      tone(freq, type, dur, vol = 0.1, endFreq = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      },
+      click() { this.tone(540, 'sine', 0.045, 0.06, 680); },
+      build() { this.tone(150, 'triangle', 0.11, 0.15, 75); setTimeout(() => this.tone(480, 'sine', 0.1, 0.08, 660), 40); },
+      demolish() { this.tone(240, 'sawtooth', 0.12, 0.11, 90); setTimeout(() => this.tone(140, 'triangle', 0.1, 0.09, 65), 45); },
+      repair() { this.tone(440, 'sine', 0.08, 0.09, 620); setTimeout(() => this.tone(620, 'sine', 0.1, 0.09, 820), 65); },
+      power(on) { this.tone(on ? 260 : 420, 'sawtooth', 0.1, 0.06, on ? 520 : 180); },
+      blackout() { this.tone(120, 'sawtooth', 0.22, 0.09, 70); },
+      meteorWarn() { this.tone(820, 'sine', 0.14, 0.08, 620); },
+      shield() { this.tone(880, 'sine', 0.18, 0.1, 1320); },
+      explosion() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const len = Math.floor(this.ctx.sampleRate * 0.25);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = 300;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
+        src.connect(flt); flt.connect(gain); gain.connect(this.ctx.destination);
+        src.start();
+      },
+      o2Alarm() { this.tone(480, 'square', 0.1, 0.06, 380); },
+      victory() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.24, 0.1), i * 105)); },
+      defeat() { [260, 210, 160].forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.22, 0.08), i * 140)); },
+      setWind(active) {
+        if (!this.ctx) return;
+        if (active && !this.windNode) {
+          const len = this.ctx.sampleRate * 2;
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = 380;
+          flt.Q.value = 1.6;
+          const gain = this.ctx.createGain();
+          gain.gain.value = this.muted ? 0 : 0.035;
+          src.connect(flt); flt.connect(gain); gain.connect(this.ctx.destination);
+          src.start();
+          this.windNode = src;
+          this.windGain = gain;
+        } else if (!active && this.windNode) {
+          try { this.windNode.stop(); } catch (e) {}
+          this.windNode = null;
+          this.windGain = null;
+        }
+      }
+    };
+
+    // ==================== 5. GLOBAL STATE ====================
+    let playerId = localStorage.getItem('red5_player_id');
+    if (!playerId) {
+      playerId = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('red5_player_id', playerId);
+    }
+
+    const appConfig = {
+      nickname: '',
+      commander: 'ENGINEER',
+      mode: 'STANDARD'
+    };
+
+    let game = null;
+    let actionMode = 'BUILD'; // BUILD | REPAIR | POWER | CLEAR
+    let selectedBuilding = 'SOLAR';
+    let hoveredTileId = null;
+    let inspectedTileId = null;
+    let helpSlideIndex = 0;
+    let lbActiveTab = 'DAILY';
+    let tickerTimer = null;
+
+    // ==================== 6. HEX MATH ====================
+    function offsetToAxial(col, row) {
+      return { q: col - Math.floor((row - (row & 1)) / 2), r: row };
+    }
+
+    function hexDistance(a, b) {
+      return (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
+    }
+
+    function getNeighbors(tile, tilesMap) {
+      const dirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+      const out = [];
+      for (const [dq, dr] of dirs) {
+        const key = `${tile.q + dq},${tile.r + dr}`;
+        if (tilesMap[key]) out.push(tilesMap[key]);
+      }
+      return out;
+    }
+
+    // ==================== 7. GAME INITIALIZATION (7x7 HEX GRID) ====================
+    function createNewGame() {
+      const seed = appConfig.mode === 'DAILY'
+        ? getTodaySeed()
+        : 'STD-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const rng = createRNG(seed);
+
+      const tiles = {};
+      const tileList = [];
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 7; col++) {
+          const { q, r } = offsetToAxial(col, row);
+          const id = `${q},${r}`;
+          const tile = { id, q, r, col, row, terrain: 'PLAIN', building: null, lastRepairTime: -10, x: 0, y: 0 };
+          tiles[id] = tile;
+          tileList.push(tile);
+        }
+      }
+
+      const hqTile = tileList.find(t => t.row === 3 && t.col === 3);
+      hqTile.terrain = 'HQ';
+
+      // Guarantee >= 2 ROCK_VEIN within distance 1..2 of HQ (Total: 1 HQ, 8 ROCK_VEIN, 7 WATER_ICE, 33 PLAIN = 49)
+      const nearHQ = tileList.filter(t => t.terrain === 'PLAIN' && hexDistance(t, hqTile) >= 1 && hexDistance(t, hqTile) <= 2);
+      shuffleWithRNG(nearHQ, rng);
+      for (let i = 0; i < 2 && i < nearHQ.length; i++) nearHQ[i].terrain = 'ROCK_VEIN';
+
+      const rest = tileList.filter(t => t.terrain === 'PLAIN');
+      shuffleWithRNG(rest, rng);
+      for (let i = 0; i < 6; i++) rest[i].terrain = 'ROCK_VEIN';
+      for (let i = 6; i < 13; i++) rest[i].terrain = 'WATER_ICE';
+
+      const dPool = [...DILEMMA_POOL];
+      shuffleWithRNG(dPool, rng);
+
+      game = {
+        phase: 'PLAYING',
+        mode: appConfig.mode,
+        seed,
+        rng,
+        nickname: appConfig.nickname,
+        commander: appConfig.commander,
+        elapsedSeconds: 0,
+        sol: 1,
+        resources: {
+          minerals: appConfig.commander === 'MINER' ? 160 : 120,
+          oxygen: 80,
+          powerGen: 10,
+          powerUse: 0,
+          population: 10,
+          maxPopulation: 10,
+          netMinerals: 1.0,
+          netOxygen: -0.2
+        },
+        weather: 'CLEAR',
+        suffocationTimer: 0,
+        tiles,
+        tileList,
+        hqTile,
+        meteors: [],
+        effects: [],
+        popups: [],
+        windStreaks: Array.from({ length: 28 }, () => ({ x: Math.random(), y: Math.random(), len: 24 + Math.random() * 44, spd: 0.4 + Math.random() * 0.6 })),
+        dilemmas: dPool.slice(0, 3),
+        dilemmaTriggered: [false, false, false],
+        activeDilemma: null,
+        dilemmaCountdown: 0,
+        waveTriggered: [false, false],
+        meteorSpawnAccum: 0,
+        popGrowthAccum: 0,
+        tickAccum: 0,
+        helpPauseUsed: false,
+        helpPauseRemaining: 0,
+        bonusScore: 0,
+        stats: { builtCount: 0, buildingsLost: 0, meteorsDeflected: 0 },
+        buffs: { o2PenaltyEnd: -1, overclockEnd: -1, solarBoostEnd: -1, solarDeadEnd: -1, stormDamageMult: 1.0 }
+      };
+
+      actionMode = 'BUILD';
+      selectedBuilding = 'SOLAR';
+      hoveredTileId = null;
+      inspectedTileId = null;
+      updateToolButtons();
+      layoutHexes();
+      renderBuildDock();
+      recalculateMetrics(false);
+      updateInspector();
+      updateHudDOM();
+      showTicker('착륙 완료. 300초(50솔) 동안 기지를 유지하세요.');
+      Sound.click();
+    }
+
+    // ==================== 8. COST, SYNERGY & METRIC RECALCULATION ====================
+    function getBuildingCost(type) {
+      const base = BUILDINGS[type].cost;
+      return (game && game.commander === 'ENGINEER') ? Math.floor(base * 0.85) : base;
+    }
+
+    function isProtectedByShield(tile) {
+      if (!game) return false;
+      for (const other of game.tileList) {
+        if (other.building && other.building.type === 'SHIELD' && !other.building.isRuined && other.building.isPowered && !other.building.isBlackout) {
+          if (hexDistance(tile, other) <= 1) return true;
+        }
+      }
+      return false;
+    }
+
+    function isDomeIrradiated(domeTile) {
+      return getNeighbors(domeTile, game.tiles).some(n => n.building && n.building.type === 'REACTOR' && !n.building.isRuined);
+    }
+
+    function getTileSynergyInfo(tile, previewType = null) {
+      const type = previewType || (tile.building ? tile.building.type : null);
+      if (!type) return { mult: 1, notes: [], links: [] };
+      const neighbors = getNeighbors(tile, game.tiles);
+      let mult = 1;
+      const notes = [];
+      const links = [];
+
+      if (type === 'GREENHOUSE') {
+        if (game.commander === 'BOTANIST') mult *= 1.25;
+        let hasIceOrDome = false;
+        let domeBonus = 0;
+        for (const n of neighbors) {
+          if (n.terrain === 'WATER_ICE') {
+            hasIceOrDome = true;
+            links.push({ target: n, color: COLORS.primary });
+          }
+          if (n.building && n.building.type === 'DOME' && !n.building.isRuined) {
+            hasIceOrDome = true;
+            domeBonus += isDomeIrradiated(n) ? 0.12 : 0.15;
+            links.push({ target: n, color: COLORS.primary });
+          }
+        }
+        if (hasIceOrDome) {
+          const bonus = game.commander === 'BOTANIST' ? 0.60 : 0.40;
+          mult *= (1 + bonus);
+          notes.push(`시너지 +${Math.round(bonus * 100)}%`);
+        }
+        if (domeBonus > 0) {
+          mult *= (1 + domeBonus);
+          notes.push(`돔 버프 +${Math.round(domeBonus * 100)}%`);
+        }
+      } else if (type === 'DRILL') {
+        if (game.commander === 'MINER') mult *= 1.20;
+        let domeBonus = 0;
+        for (const n of neighbors) {
+          if (n.building && n.building.type === 'DOME' && !n.building.isRuined) {
+            domeBonus += isDomeIrradiated(n) ? 0.12 : 0.15;
+            links.push({ target: n, color: COLORS.primary });
+          }
+        }
+        if (domeBonus > 0) {
+          mult *= (1 + domeBonus);
+          notes.push(`돔 버프 +${Math.round(domeBonus * 100)}%`);
+        }
+      } else if (type === 'REACTOR') {
+        for (const n of neighbors) {
+          if (n.building && n.building.type === 'DOME' && !n.building.isRuined) {
+            links.push({ target: n, color: COLORS.accent });
+            notes.push('주거돔 방사선 -20%');
+          }
+        }
+      } else if (type === 'DOME') {
+        for (const n of neighbors) {
+          if (n.building && n.building.type === 'REACTOR' && !n.building.isRuined) {
+            links.push({ target: n, color: COLORS.accent });
+            notes.push('방사선 효율 -20%');
+          } else if (n.building && (n.building.type === 'GREENHOUSE' || n.building.type === 'DRILL') && !n.building.isRuined) {
+            links.push({ target: n, color: COLORS.primary });
+            notes.push('인접 생산 +15%');
+          }
+        }
+      } else if (type === 'SHIELD') {
+        for (const n of neighbors) links.push({ target: n, color: COLORS.accent });
+        notes.push('반경 1타일 방어');
+      }
+      return { mult, notes, links };
+    }
+
+    function recalculateMetrics(playBlackoutSound = false) {
+      if (!game) return { minRate: 1.0, netO2: 0, activeDomes: 0 };
+      const t = game.elapsedSeconds;
+      const overclock = t < game.buffs.overclockEnd;
+      const pUseMult = overclock ? 1.3 : 1.0;
+      const prodMult = overclock ? 1.25 : 1.0;
+
+      let solarMult = 1.0;
+      if (game.weather === 'STORM_MILD') solarMult = 0.3;
+      else if (game.weather === 'STORM_SEVERE') solarMult = 0.1;
+      if (t < game.buffs.solarBoostEnd) solarMult *= 1.5;
+      else if (t < game.buffs.solarDeadEnd) solarMult = 0;
+
+      let totalGen = 10;
+      const consumers = [];
+
+      for (const tile of game.tileList) {
+        const b = tile.building;
+        if (!b || b.isRuined) continue;
+        b.isBlackout = false;
+        const spec = BUILDINGS[b.type];
+        if (spec.power > 0 && b.isPowered) {
+          totalGen += b.type === 'SOLAR' ? spec.power * solarMult : spec.power;
+        } else if (spec.power < 0 && b.isPowered) {
+          consumers.push({ b, use: Math.abs(spec.power) * pUseMult });
+        }
+      }
+
+      let totalUse = consumers.reduce((a, c) => a + c.use, 0);
+      let blackout = false;
+      if (totalUse > totalGen) {
+        consumers.sort((a, b) => b.use - a.use);
+        for (const c of consumers) {
+          if (totalUse <= totalGen) break;
+          c.b.isBlackout = true;
+          totalUse -= c.use;
+          blackout = true;
+        }
+      }
+      if (playBlackoutSound && blackout && Math.floor(t * 2) % 6 === 0) Sound.blackout();
+
+      game.resources.powerGen = Math.round(totalGen * 10) / 10;
+      game.resources.powerUse = Math.round(totalUse * 10) / 10;
+
+      let minRate = 1.0;
+      let o2Rate = 1.0;
+      let maxPop = 10;
+      let activeDomes = 0;
+      const o2Pen = t < game.buffs.o2PenaltyEnd ? 0.65 : 1.0;
+
+      for (const tile of game.tileList) {
+        const b = tile.building;
+        if (!b || b.isRuined) continue;
+        if (b.type === 'DOME') maxPop += BUILDINGS.DOME.maxPop;
+        if (!b.isPowered || b.isBlackout) continue;
+
+        const syn = getTileSynergyInfo(tile);
+        if (b.type === 'GREENHOUSE') o2Rate += BUILDINGS.GREENHOUSE.o2 * syn.mult * prodMult * o2Pen;
+        else if (b.type === 'DRILL') minRate += BUILDINGS.DRILL.min * syn.mult * prodMult;
+        else if (b.type === 'DOME') activeDomes += isDomeIrradiated(tile) ? 0.8 : 1.0;
+      }
+
+      game.resources.maxPopulation = maxPop;
+      const overcrowd = game.resources.population > maxPop ? 1.2 : 1.0;
+      const o2Drain = game.resources.population * 0.12 * overcrowd;
+      const netO2 = o2Rate - o2Drain;
+
+      game.resources.netMinerals = minRate;
+      game.resources.netOxygen = netO2;
+      return { minRate, netO2, activeDomes };
+    }
+
+    // ==================== 9. 0.5s FIXED SIMULATION TICK ====================
+    function runSimulationTick() {
+      const dt = 0.5;
+      game.elapsedSeconds = Math.min(300, game.elapsedSeconds + dt);
+      game.sol = Math.min(50, Math.floor(game.elapsedSeconds / 6) + 1);
+      const t = game.elapsedSeconds;
+
+      // 1. Weather
+      let newWeather = 'CLEAR';
+      if (t >= 240) newWeather = 'STORM_SEVERE';
+      else if (t >= 90 && t < 120) newWeather = 'STORM_MILD';
+
+      if (newWeather !== game.weather) {
+        game.weather = newWeather;
+        if (newWeather === 'STORM_MILD') {
+          showTicker('약한 모래폭풍 접근 — 태양광 출력 -70% (30초)');
+          Sound.setWind(true);
+        } else if (newWeather === 'STORM_SEVERE') {
+          showTicker('파이널 복합 재난 — 강한 모래폭풍 및 연속 운석우');
+          Sound.setWind(true);
+        } else {
+          showTicker('모래폭풍이 잦아들었습니다.');
+          Sound.setWind(false);
+        }
+      }
+
+      // Settler Waves
+      if (!game.waveTriggered[0] && t >= 85) {
+        game.waveTriggered[0] = true;
+        game.resources.population += 8;
+        spawnPopup(game.hqTile.x, game.hqTile.y - 18, '+8 이주민', COLORS.primary);
+        showTicker('1차 이주민 수송선 착륙 (+8명)');
+        Sound.repair();
+      }
+      if (!game.waveTriggered[1] && t >= 180) {
+        game.waveTriggered[1] = true;
+        game.resources.population += 12;
+        spawnPopup(game.hqTile.x, game.hqTile.y - 18, '+12 이주민', COLORS.primary);
+        showTicker('2차 이주민 수송선 착륙 (+12명)');
+        Sound.repair();
+      }
+
+      // Dilemmas at 55s, 135s, 215s
+      const dTimes = [55, 135, 215];
+      for (let i = 0; i < 3; i++) {
+        if (!game.dilemmaTriggered[i] && t >= dTimes[i]) {
+          game.dilemmaTriggered[i] = true;
+          openDilemma(game.dilemmas[i]);
+        }
+      }
+
+      // Meteors
+      const inSmall = t >= 150 && t < 190;
+      const inFinal = t >= 240 && t < 300;
+      if (inSmall || inFinal) {
+        game.meteorSpawnAccum += dt;
+        const interval = inFinal ? 10 : 8;
+        if (game.meteorSpawnAccum >= interval) {
+          game.meteorSpawnAccum -= interval;
+          const cnt = inFinal ? 2 : 1;
+          for (let c = 0; c < cnt; c++) spawnMeteor();
+        }
+      }
+
+      // 2 & 3. Power, Blackout & Resource Production
+      const { minRate, netO2, activeDomes } = recalculateMetrics(true);
+      game.resources.minerals += minRate * dt;
+      game.resources.oxygen = Math.max(0, Math.min(100, game.resources.oxygen + netO2 * dt));
+
+      // 4. Population Growth
+      if (game.resources.population < game.resources.maxPopulation && activeDomes > 0) {
+        game.popGrowthAccum += dt * Math.min(1.5, activeDomes);
+        if (game.popGrowthAccum >= 10) {
+          game.popGrowthAccum -= 10;
+          game.resources.population = Math.min(game.resources.maxPopulation, game.resources.population + 1);
+        }
+      }
+
+      // 5. Storm Erosion & Meteors
+      const stormBase = game.weather === 'STORM_SEVERE' ? 2.0 : (game.weather === 'STORM_MILD' ? 1.0 : 0);
+      if (stormBase > 0) {
+        for (const tile of game.tileList) {
+          const b = tile.building;
+          if (!b || b.isRuined) continue;
+          const shieldFactor = isProtectedByShield(tile) ? 0.2 : 1.0;
+          damageBuilding(tile, stormBase * shieldFactor * game.buffs.stormDamageMult * dt, null);
+        }
+      }
+
+      for (let i = game.meteors.length - 1; i >= 0; i--) {
+        const m = game.meteors[i];
+        m.timeLeft -= dt;
+        if (m.timeLeft <= 0) {
+          resolveMeteorImpact(m);
+          game.meteors.splice(i, 1);
+        }
+      }
+
+      // 6. Win / Loss
+      if (game.resources.oxygen <= 0) {
+        game.suffocationTimer += dt;
+        if (Math.floor(game.suffocationTimer * 2) % 2 === 0) Sound.o2Alarm();
+        if (game.suffocationTimer >= 10.0) {
+          endGame(false);
+          return;
+        }
+      } else {
+        game.suffocationTimer = 0;
+      }
+
+      if (game.elapsedSeconds >= 300.0) {
+        endGame(true);
+        return;
+      }
+
+      updateHudDOM();
+      if (inspectedTileId) updateInspector();
+    }
+
+    function damageBuilding(tile, amount, label) {
+      const b = tile.building;
+      if (!b || b.isRuined) return;
+      b.hp = Math.max(0, b.hp - amount);
+      if (label) spawnPopup(tile.x, tile.y - 10, label, COLORS.accent);
+      if (b.hp <= 0) {
+        b.isRuined = true;
+        b.isPowered = false;
+        game.stats.buildingsLost++;
+        if (b.type === 'DOME') {
+          const lost = Math.min(6, Math.max(0, game.resources.population - 4));
+          game.resources.population = Math.max(1, game.resources.population - lost);
+          spawnPopup(tile.x, tile.y - 20, `돔 파괴 (-${lost}명)`, COLORS.accent);
+        } else {
+          spawnPopup(tile.x, tile.y - 14, '시설 파손', COLORS.accent);
+        }
+        Sound.explosion();
+      }
+    }
+
+    function spawnMeteor() {
+      const pool = game.tileList.filter(t => t.terrain !== 'HQ' && t.terrain !== 'WATER_ICE');
+      const target = pool[Math.floor(game.rng() * pool.length)];
+      game.meteors.push({ tile: target, timeLeft: 5.0, maxTime: 5.0 });
+      Sound.meteorWarn();
+    }
+
+    function resolveMeteorImpact(m) {
+      const tile = m.tile;
+      if (isProtectedByShield(tile)) {
+        game.stats.meteorsDeflected++;
+        game.effects.push({ type: 'shield', x: tile.x, y: tile.y, life: 0.65, maxLife: 0.65 });
+        spawnPopup(tile.x, tile.y - 12, '방어 성공', COLORS.primary);
+        Sound.shield();
+      } else {
+        game.effects.push({ type: 'explosion', x: tile.x, y: tile.y, life: 0.6, maxLife: 0.6 });
+        Sound.explosion();
+        if (tile.building && !tile.building.isRuined) damageBuilding(tile, 75, '-75 HP');
+      }
+    }
+
+    // ==================== 10. DILEMMA & END GAME ====================
+    function openDilemma(card) {
+      game.phase = 'DILEMMA_SLOW';
+      game.activeDilemma = card;
+      game.dilemmaCountdown = 4.0;
+      document.getElementById('dilemmaTitle').textContent = card.title;
+      document.getElementById('dilemmaDesc').textContent = card.desc;
+      document.getElementById('dilemmaTextA').textContent = card.textA;
+      document.getElementById('dilemmaTextB').textContent = card.textB;
+      const btnA = document.getElementById('btnDilemmaA');
+      const canA = card.canA(game);
+      btnA.disabled = !canA;
+      btnA.classList.toggle('opacity-40', !canA);
+      document.getElementById('dilemmaModal').classList.remove('hidden');
+      Sound.meteorWarn();
+    }
+
+    function resolveDilemma(choice) {
+      if (!game || !game.activeDilemma) return;
+      const card = game.activeDilemma;
+      if (choice === 'A' && card.canA(game)) card.applyA(game);
+      else card.applyB(game);
+      game.activeDilemma = null;
+      game.phase = 'PLAYING';
+      document.getElementById('dilemmaModal').classList.add('hidden');
+      recalculateMetrics(false);
+      updateHudDOM();
+      Sound.click();
+    }
+
+    async function endGame(victory) {
+      game.phase = 'RESULT';
+      Sound.setWind(false);
+      document.getElementById('dilemmaModal').classList.add('hidden');
+      document.getElementById('helpModal').classList.add('hidden');
+      document.getElementById('playingHudTop').classList.add('hidden');
+      document.getElementById('playingHudBottom').classList.add('hidden');
+
+      const solScore = game.sol * 20;
+      const popScore = game.resources.population * 50;
+      const minScore = Math.floor(game.resources.minerals * 2);
+      const o2Score = Math.floor(game.resources.oxygen * 5);
+      const noLossBonus = (victory && game.stats.buildingsLost === 0) ? 300 : 0;
+      const raw = solScore + popScore + minScore + o2Score + noLossBonus + game.bonusScore;
+      const finalScore = victory ? raw : Math.floor(raw * 0.5);
+
+      let grade = 'F';
+      if (victory) {
+        if (finalScore >= 3200) grade = 'S';
+        else if (finalScore >= 2400) grade = 'A';
+        else if (finalScore >= 1600) grade = 'B';
+        else grade = 'C';
+        Sound.victory();
+      } else {
+        Sound.defeat();
+      }
+
+      const entry = {
+        id: 'run_' + Date.now(),
+        playerId,
+        nickname: game.nickname,
+        commander: game.commander,
+        mode: game.mode,
+        seed: game.seed,
+        score: finalScore,
+        grade,
+        survivedSols: game.sol,
+        finalPopulation: game.resources.population,
+        createdAt: new Date().toISOString()
+      };
+
+      let rank = 0;
+      if (game.elapsedSeconds >= 1) {
+        const all = await submitRealScore(entry);
+        const same = all
+          .filter(e => game.mode === 'DAILY' ? (e.mode === 'DAILY' && e.seed === getTodaySeed()) : true)
+          .sort((a, b) => b.score - a.score);
+        rank = same.findIndex(e => e.playerId === entry.playerId && e.createdAt === entry.createdAt) + 1;
+      }
+
+      document.getElementById('resultBadge').textContent = victory ? '생존 성공 (50솔 도달)' : '임무 실패';
+      document.getElementById('resultTitle').textContent = victory ? '지구 보급선 착륙 성공' : '산소 고갈 — 기지 기능 정지';
+      document.getElementById('resultGrade').textContent = grade;
+
+      const rb = document.getElementById('resultRankBanner');
+      if (rank > 0) {
+        rb.textContent = `실제 기록 리더보드 ${rank}위 등록`;
+        rb.classList.remove('hidden');
+      } else {
+        rb.classList.add('hidden');
+      }
+
+      const rows = [
+        [`생존 솔 (${game.sol} × 20)`, `+${solScore}`],
+        [`최종 인구 (${game.resources.population} × 50)`, `+${popScore}`],
+        [`잔여 광물 (${Math.floor(game.resources.minerals)} × 2)`, `+${minScore}`],
+        [`잔여 산소 (${Math.floor(game.resources.oxygen)}% × 5)`, `+${o2Score}`]
+      ];
+      if (noLossBonus > 0) rows.push(['무파손 기지 보너스', `+${noLossBonus}`]);
+      if (game.bonusScore > 0) rows.push(['비콘 이벤트 보너스', `+${game.bonusScore}`]);
+      if (!victory) rows.push(['임무 실패 페널티', '× 0.5']);
+
+      document.getElementById('scoreBreakdownList').innerHTML = rows.map(([k, v]) =>
+        `<div class="flex justify-between py-1 dashed-divider text-[#CCC5B9]"><span>${k}</span><span class="text-[#FFFCF2] font-bold">${v}</span></div>`
+      ).join('');
+      document.getElementById('resultTotalScore').textContent = finalScore.toLocaleString();
+      document.getElementById('resultStatsSummary').innerHTML = `
+        <span>생존 ${formatTime(game.elapsedSeconds)}</span>
+        <span>건설 ${game.stats.builtCount}채</span>
+        <span>운석 방어 ${game.stats.meteorsDeflected}회</span>
+      `;
+
+      renderMinimapSnapshot();
+      document.getElementById('resultScreen').classList.remove('hidden');
+    }
+
+    function renderMinimapSnapshot() {
+      const c = document.getElementById('minimapCanvas');
+      const mctx = c.getContext('2d');
+      mctx.clearRect(0, 0, c.width, c.height);
+      const r = 10;
+      const w = Math.sqrt(3) * r;
+      const h = 2 * r;
+      const ox = 38;
+      const oy = 35;
+
+      for (const tile of game.tileList) {
+        const x = ox + tile.col * w + (tile.row % 2 === 1 ? w / 2 : 0);
+        const y = oy + tile.row * (h * 0.75);
+        mctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 180) * (60 * i - 30);
+          const px = x + (r - 1) * Math.cos(ang);
+          const py = y + (r - 1) * Math.sin(ang);
+          if (i === 0) mctx.moveTo(px, py); else mctx.lineTo(px, py);
+        }
+        mctx.closePath();
+        mctx.fillStyle = tile.terrain === 'HQ' ? COLORS.accent :
+                         tile.terrain === 'WATER_ICE' ? '#52504C' :
+                         tile.terrain === 'ROCK_VEIN' ? '#363330' : COLORS.surface;
+        mctx.fill();
+        if (tile.building) {
+          mctx.beginPath();
+          mctx.arc(x, y, 3.5, 0, Math.PI * 2);
+          mctx.fillStyle = tile.building.isRuined ? COLORS.base : COLORS.primary;
+          mctx.fill();
+        }
+      }
+    }
+
+    // ==================== 11. CANVAS VECTOR RENDERER ====================
+    const canvas = document.getElementById('gameCanvas');
+    const container = document.getElementById('canvasContainer');
+    const ctx = canvas.getContext('2d');
+    let hexRadius = 34;
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (game) layoutHexes();
+    }
+
+    function layoutHexes() {
+      const rect = container.getBoundingClientRect();
+      const availW = Math.max(180, rect.width - 16);
+      const availH = Math.max(180, rect.height - 16);
+
+      const maxRByW = availW / (7.6 * Math.sqrt(3));
+      const maxRByH = availH / (7 * 1.5 + 0.65);
+      hexRadius = Math.max(19, Math.min(44, Math.min(maxRByW, maxRByH)));
+
+      const hexW = Math.sqrt(3) * hexRadius;
+      const hexH = 2 * hexRadius;
+      const gridW = 7 * hexW + hexW * 0.5;
+      const gridH = 6 * (hexH * 0.75) + hexH;
+
+      const startX = (rect.width - gridW) / 2 + hexW / 2;
+      const startY = (rect.height - gridH) / 2 + hexRadius;
+
+      for (const tile of game.tileList) {
+        tile.x = startX + tile.col * hexW + (tile.row % 2 === 1 ? hexW / 2 : 0);
+        tile.y = startY + tile.row * (hexH * 0.75);
+      }
+    }
+
+    function drawHexPath(x, y, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 180) * (60 * i - 30);
+        const px = x + r * Math.cos(ang);
+        const py = y + r * Math.sin(ang);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawBuildingVector(type, x, y, r, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(1.4, r * 0.05);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const s = r * 0.34;
+
+      if (type === 'SOLAR') {
+        ctx.strokeRect(x - s, y - s * 0.65, s * 2, s * 1.15);
+        ctx.beginPath();
+        ctx.moveTo(x - s * 0.33, y - s * 0.65); ctx.lineTo(x - s * 0.33, y + s * 0.5);
+        ctx.moveTo(x + s * 0.33, y - s * 0.65); ctx.lineTo(x + s * 0.33, y + s * 0.5);
+        ctx.moveTo(x - s, y - s * 0.08); ctx.lineTo(x + s, y - s * 0.08);
+        ctx.moveTo(x, y + s * 0.5); ctx.lineTo(x, y + s * 0.9);
+        ctx.moveTo(x - s * 0.45, y + s * 0.9); ctx.lineTo(x + s * 0.45, y + s * 0.9);
+        ctx.stroke();
+      } else if (type === 'REACTOR') {
+        ctx.beginPath();
+        ctx.arc(x, y, s * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x, y, s, s * 0.42, Math.PI / 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x, y, s, s * 0.42, -Math.PI / 6, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (type === 'GREENHOUSE') {
+        ctx.beginPath();
+        ctx.moveTo(x, y + s * 0.85); ctx.lineTo(x, y - s * 0.2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x - s * 0.38, y + s * 0.05, s * 0.45, s * 0.24, Math.PI / 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x + s * 0.38, y - s * 0.22, s * 0.45, s * 0.24, -Math.PI / 5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (type === 'DRILL') {
+        ctx.beginPath();
+        ctx.moveTo(x - s * 0.72, y - s * 0.7);
+        ctx.lineTo(x + s * 0.72, y - s * 0.7);
+        ctx.lineTo(x, y + s * 0.85);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - s * 0.45, y - s * 0.15); ctx.lineTo(x + s * 0.45, y - s * 0.15);
+        ctx.moveTo(x - s * 0.25, y + s * 0.3); ctx.lineTo(x + s * 0.25, y + s * 0.3);
+        ctx.stroke();
+      } else if (type === 'DOME') {
+        ctx.beginPath();
+        ctx.arc(x, y + s * 0.55, s * 0.9, Math.PI, 0);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y - s * 0.35); ctx.lineTo(x, y + s * 0.55);
+        ctx.stroke();
+      } else if (type === 'SHIELD') {
+        ctx.beginPath();
+        ctx.moveTo(x, y - s * 0.85);
+        ctx.lineTo(x + s * 0.75, y - s * 0.45);
+        ctx.lineTo(x + s * 0.75, y + s * 0.15);
+        ctx.quadraticCurveTo(x + s * 0.7, y + s * 0.7, x, y + s * 0.95);
+        ctx.quadraticCurveTo(x - s * 0.7, y + s * 0.7, x - s * 0.75, y + s * 0.15);
+        ctx.lineTo(x - s * 0.75, y - s * 0.45);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      const rect = container.getBoundingClientRect();
+      const vw = rect.width;
+      const vh = rect.height;
+
+      ctx.fillStyle = COLORS.base;
+      ctx.fillRect(0, 0, vw, vh);
+
+      if (!game || game.phase === 'LOBBY') return;
+
+      const labelFontSize = Math.max(9, Math.round(hexRadius * 0.24));
+
+      // 1. Draw Hex Tiles
+      for (const tile of game.tileList) {
+        const isHover = tile.id === hoveredTileId;
+        const isInspected = tile.id === inspectedTileId;
+        drawHexPath(tile.x, tile.y, hexRadius - 2.2);
+
+        if (tile.terrain === 'HQ') ctx.fillStyle = '#332C28';
+        else if (tile.terrain === 'WATER_ICE') ctx.fillStyle = '#343331';
+        else if (tile.terrain === 'ROCK_VEIN') ctx.fillStyle = '#4A433D';
+        else ctx.fillStyle = COLORS.surface;
+        ctx.fill();
+
+        ctx.lineWidth = (isHover || isInspected) ? 2.2 : 1.1;
+        if (isHover || isInspected) ctx.strokeStyle = COLORS.accent;
+        else if (tile.terrain === 'HQ') ctx.strokeStyle = COLORS.accent;
+        else if (tile.terrain === 'WATER_ICE') ctx.strokeStyle = 'rgba(255, 252, 242, 0.45)';
+        else if (tile.terrain === 'ROCK_VEIN') ctx.strokeStyle = 'rgba(204, 197, 185, 0.5)';
+        else ctx.strokeStyle = 'rgba(204, 197, 185, 0.18)';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (tile.terrain === 'HQ') {
+          const s = hexRadius * 0.24;
+          ctx.strokeStyle = COLORS.accent;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(tile.x, tile.y - hexRadius * 0.18, s, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.accent;
+          ctx.beginPath();
+          ctx.arc(tile.x, tile.y - hexRadius * 0.18, s * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = COLORS.primary;
+          ctx.font = `800 ${labelFontSize}px sans-serif`;
+          ctx.fillText('사령부', tile.x, tile.y + hexRadius * 0.28);
+        } else if (tile.terrain === 'WATER_ICE') {
+          const s = hexRadius * 0.24;
+          ctx.strokeStyle = COLORS.primary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tile.x, tile.y - hexRadius * 0.18 - s);
+          ctx.lineTo(tile.x + s * 0.85, tile.y - hexRadius * 0.18);
+          ctx.lineTo(tile.x, tile.y - hexRadius * 0.18 + s);
+          ctx.lineTo(tile.x - s * 0.85, tile.y - hexRadius * 0.18);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = `700 ${labelFontSize}px sans-serif`;
+          ctx.fillText('수빙', tile.x, tile.y + hexRadius * 0.28);
+        } else if (tile.terrain === 'ROCK_VEIN' && !tile.building) {
+          const s = hexRadius * 0.24;
+          const cy = tile.y - hexRadius * 0.16;
+          ctx.strokeStyle = COLORS.muted;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tile.x - s, cy + s * 0.5);
+          ctx.lineTo(tile.x - s * 0.3, cy - s * 0.65);
+          ctx.lineTo(tile.x + s * 0.45, cy - s * 0.25);
+          ctx.lineTo(tile.x + s, cy + s * 0.5);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = `700 ${labelFontSize}px sans-serif`;
+          ctx.fillText('광맥', tile.x, tile.y + hexRadius * 0.28);
+        }
+
+        if (isProtectedByShield(tile)) {
+          drawHexPath(tile.x, tile.y, hexRadius - 5);
+          ctx.strokeStyle = 'rgba(235, 94, 40, 0.5)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (tile.building) {
+          const b = tile.building;
+          const spec = BUILDINGS[b.type];
+          if (b.isRuined) {
+            const s = hexRadius * 0.22;
+            const cy = tile.y - hexRadius * 0.18;
+            ctx.strokeStyle = COLORS.accent;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(tile.x - s, cy - s); ctx.lineTo(tile.x + s, cy + s);
+            ctx.moveTo(tile.x + s, cy - s); ctx.lineTo(tile.x - s, cy + s);
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.accent;
+            ctx.font = `800 ${labelFontSize}px sans-serif`;
+            ctx.fillText('파손', tile.x, tile.y + hexRadius * 0.28);
+          } else {
+            const isActive = b.isPowered && !b.isBlackout;
+            const iconColor = b.isBlackout ? COLORS.accent : (isActive ? COLORS.primary : 'rgba(204,197,185,0.42)');
+            drawBuildingVector(b.type, tile.x, tile.y - hexRadius * 0.18, hexRadius, iconColor);
+
+            let subLabel = spec.short;
+            let subColor = isActive ? COLORS.muted : 'rgba(204,197,185,0.5)';
+            if (b.isBlackout) {
+              subLabel = '정전';
+              subColor = COLORS.accent;
+            } else if (!b.isPowered) {
+              subLabel = '꺼짐';
+              subColor = COLORS.muted;
+            }
+
+            ctx.fillStyle = subColor;
+            ctx.font = `700 ${labelFontSize}px sans-serif`;
+            ctx.fillText(subLabel, tile.x, tile.y + hexRadius * 0.28);
+
+            if (b.hp < b.maxHp) {
+              const bw = hexRadius * 0.85;
+              const bh = 3.5;
+              const bx = tile.x - bw / 2;
+              const by = tile.y + hexRadius * 0.54;
+              ctx.fillStyle = COLORS.base;
+              ctx.fillRect(bx, by, bw, bh);
+              const ratio = b.hp / b.maxHp;
+              ctx.fillStyle = ratio > 0.4 ? COLORS.primary : COLORS.accent;
+              ctx.fillRect(bx, by, bw * ratio, bh);
+            }
+          }
+        }
+      }
+
+      // 2. Hover Build Preview & Synergy Lines
+      if (hoveredTileId && actionMode === 'BUILD' && selectedBuilding) {
+        const hTile = game.tiles[hoveredTileId];
+        if (hTile && canBuildOnTile(hTile, selectedBuilding)) {
+          const syn = getTileSynergyInfo(hTile, selectedBuilding);
+          for (const link of syn.links) {
+            ctx.beginPath();
+            ctx.moveTo(hTile.x, hTile.y);
+            ctx.lineTo(link.target.x, link.target.y);
+            ctx.strokeStyle = link.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          drawBuildingVector(selectedBuilding, hTile.x, hTile.y - hexRadius * 0.18, hexRadius, 'rgba(255, 252, 242, 0.45)');
+        }
+      }
+
+      // 3. Wind Streaks
+      if (game.weather !== 'CLEAR') {
+        const mult = game.weather === 'STORM_SEVERE' ? 2.4 : 1.2;
+        ctx.strokeStyle = game.weather === 'STORM_SEVERE' ? 'rgba(235, 94, 40, 0.35)' : 'rgba(204, 197, 185, 0.22)';
+        ctx.lineWidth = 1.5;
+        for (const w of game.windStreaks) {
+          w.x = (w.x + 0.008 * w.spd * mult) % 1.1;
+          const px = (w.x - 0.05) * vw;
+          const py = w.y * vh;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + w.len, py + 4);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Meteors
+      for (const m of game.meteors) {
+        const prog = 1 - m.timeLeft / m.maxTime;
+        const r = hexRadius * 0.78;
+        ctx.strokeStyle = COLORS.accent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(m.tile.x, m.tile.y, r, -Math.PI / 2, -Math.PI / 2 + (1 - prog) * Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(m.tile.x - r * 0.35, m.tile.y); ctx.lineTo(m.tile.x + r * 0.35, m.tile.y);
+        ctx.moveTo(m.tile.x, m.tile.y - r * 0.35); ctx.lineTo(m.tile.x, m.tile.y + r * 0.35);
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.primary;
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${m.timeLeft.toFixed(1)}s`, m.tile.x, m.tile.y - r - 6);
+      }
+
+      // 5. Impact / Shield / Debris Effects
+      for (let i = game.effects.length - 1; i >= 0; i--) {
+        const ef = game.effects[i];
+        ef.life -= 0.016;
+        if (ef.life <= 0) { game.effects.splice(i, 1); continue; }
+        const p = 1 - ef.life / ef.maxLife;
+        if (ef.type === 'debris') {
+          ctx.fillStyle = COLORS.muted;
+          for (const d of ef.dots) {
+            ctx.fillRect(ef.x + d.vx * p * 28, ef.y + d.vy * p * 28, 3, 3);
+          }
+        } else {
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, hexRadius * (0.4 + p * 0.9), 0, Math.PI * 2);
+          ctx.strokeStyle = ef.type === 'shield' ? COLORS.primary : COLORS.accent;
+          ctx.lineWidth = 2.5 * (1 - p);
+          ctx.stroke();
+        }
+      }
+
+      // 6. Floating Popups
+      for (let i = game.popups.length - 1; i >= 0; i--) {
+        const pop = game.popups[i];
+        pop.life -= 0.016;
+        pop.y -= 0.55;
+        if (pop.life <= 0) { game.popups.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, pop.life * 1.5);
+        ctx.font = '700 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
+
+    function spawnPopup(x, y, text, color = COLORS.primary) {
+      if (game) game.popups.push({ x, y, text, color, life: 1.2 });
+    }
+
+    function getTileAtPoint(px, py) {
+      if (!game) return null;
+      let best = null;
+      let bestDist = hexRadius * 0.96;
+      for (const tile of game.tileList) {
+        const d = Math.hypot(px - tile.x, py - tile.y);
+        if (d < bestDist) { bestDist = d; best = tile; }
+      }
+      return best;
+    }
+
+    function canBuildOnTile(tile, type) {
+      if (!tile || tile.building) return false;
+      if (tile.terrain === 'HQ' || tile.terrain === 'WATER_ICE') return false;
+      if (type === 'DRILL') return tile.terrain === 'ROCK_VEIN';
+      return tile.terrain === 'PLAIN';
+    }
+
+    // ==================== 12. TILE ACTIONS (BUG-FREE DEMOLISH) ====================
+    function repairTile(tile) {
+      if (!tile || !tile.building || tile.building.isRuined) return false;
+      if (tile.building.hp >= tile.building.maxHp) return false;
+      if (game.elapsedSeconds - tile.lastRepairTime < 1.0) return false;
+      if (game.resources.minerals < 15) {
+        spawnPopup(tile.x, tile.y, '광물 부족 (15)', COLORS.accent);
+        return false;
+      }
+      game.resources.minerals -= 15;
+      const heal = game.commander === 'ENGINEER' ? 75 : 50;
+      tile.building.hp = Math.min(tile.building.maxHp, tile.building.hp + heal);
+      tile.lastRepairTime = game.elapsedSeconds;
+      spawnPopup(tile.x, tile.y, `+${heal} HP`, COLORS.primary);
+      Sound.repair();
+      updateHudDOM();
+      updateInspector();
+      return true;
+    }
+
+    function demolishTile(tile) {
+      if (!tile || !game) return false;
+      if (tile.terrain === 'HQ') {
+        spawnPopup(tile.x, tile.y, '사령부 철거 불가', COLORS.accent);
+        showTicker('중앙 사령부는 철거할 수 없습니다.');
+        return false;
+      }
+      if (!tile.building) return false;
+
+      const b = tile.building;
+      const spec = BUILDINGS[b.type];
+
+      if (b.isRuined) {
+        if (game.resources.minerals < 10) {
+          spawnPopup(tile.x, tile.y, '광물 부족 (10)', COLORS.accent);
+          return false;
+        }
+        game.resources.minerals -= 10;
+        tile.building = null;
+        spawnPopup(tile.x, tile.y, '잔해 철거 (-10)', COLORS.muted);
+        showTicker(`${spec.short} 잔해를 철거했습니다 (-10 광물).`);
+      } else {
+        const refund = Math.floor(getBuildingCost(b.type) * 0.5);
+        game.resources.minerals += refund;
+        tile.building = null;
+        spawnPopup(tile.x, tile.y, `철거 (+${refund})`, COLORS.primary);
+        showTicker(`${spec.short} 철거 완료 (+${refund} 광물 환불).`);
+      }
+
+      game.effects.push({
+        type: 'debris',
+        x: tile.x,
+        y: tile.y,
+        life: 0.45,
+        maxLife: 0.45,
+        dots: Array.from({ length: 8 }, () => ({ vx: Math.cos(Math.random() * Math.PI * 2), vy: Math.sin(Math.random() * Math.PI * 2) }))
+      });
+
+      Sound.demolish();
+      recalculateMetrics(false);
+      updateHudDOM();
+      updateInspector();
+      return true;
+    }
+
+    function toggleTilePower(tile) {
+      if (!tile || !tile.building || tile.building.isRuined) return;
+      tile.building.isPowered = !tile.building.isPowered;
+      spawnPopup(tile.x, tile.y, tile.building.isPowered ? '전원 켜짐' : '전원 꺼짐', tile.building.isPowered ? COLORS.primary : COLORS.muted);
+      Sound.power(tile.building.isPowered);
+      recalculateMetrics(false);
+      updateHudDOM();
+      updateInspector();
+    }
+
+    function handleTileTap(tile) {
+      if (!tile || !game || (game.phase !== 'PLAYING' && game.phase !== 'DILEMMA_SLOW')) return;
+      inspectedTileId = tile.id;
+
+      if (actionMode === 'POWER') {
+        toggleTilePower(tile);
+        updateInspector();
+        return;
+      }
+
+      if (actionMode === 'CLEAR') {
+        demolishTile(tile);
+        return;
+      }
+
+      if (tile.building && tile.building.isRuined) {
+        demolishTile(tile);
+        return;
+      }
+
+      if (actionMode === 'REPAIR') {
+        repairTile(tile);
+        updateInspector();
+        return;
+      }
+
+      if (tile.building && tile.building.hp < tile.building.maxHp) {
+        repairTile(tile);
+        return;
+      }
+
+      if (!tile.building && selectedBuilding) {
+        if (!canBuildOnTile(tile, selectedBuilding)) {
+          spawnPopup(tile.x, tile.y, selectedBuilding === 'DRILL' ? '광맥 전용' : '건설 불가', COLORS.accent);
+          updateInspector();
+          return;
+        }
+        const cost = getBuildingCost(selectedBuilding);
+        if (game.resources.minerals < cost) {
+          spawnPopup(tile.x, tile.y, `광물 부족 (${cost})`, COLORS.accent);
+          updateInspector();
+          return;
+        }
+        game.resources.minerals -= cost;
+        const spec = BUILDINGS[selectedBuilding];
+        tile.building = { type: selectedBuilding, hp: spec.maxHp, maxHp: spec.maxHp, isPowered: true, isBlackout: false, isRuined: false };
+        game.stats.builtCount++;
+        if (selectedBuilding === 'DOME') {
+          game.resources.maxPopulation += spec.maxPop;
+          game.resources.population += 4;
+          spawnPopup(tile.x, tile.y - 12, `+4 입주 (-${cost})`, COLORS.primary);
+        } else {
+          spawnPopup(tile.x, tile.y - 10, `${spec.short} (-${cost})`, COLORS.accent);
+        }
+        Sound.build();
+        recalculateMetrics(false);
+        updateHudDOM();
+      }
+      updateInspector();
+    }
+
+    // ==================== 13. MAIN LOOP ====================
+    let lastFrameTime = performance.now();
+
+    function mainLoop(now) {
+      const realDt = Math.min(0.1, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (game && (game.phase === 'PLAYING' || game.phase === 'DILEMMA_SLOW')) {
+        if (game.helpPauseRemaining > 0) {
+          game.helpPauseRemaining = Math.max(0, game.helpPauseRemaining - realDt);
+          const badge = document.getElementById('helpPauseBadge');
+          badge.textContent = `일시정지 (${game.helpPauseRemaining.toFixed(1)}s)`;
+          if (game.helpPauseRemaining === 0) badge.textContent = '실시간 진행 중';
+        } else {
+          const speed = game.phase === 'DILEMMA_SLOW' ? 0.2 : 1.0;
+          game.tickAccum += realDt * speed;
+          while (game.tickAccum >= 0.5) {
+            game.tickAccum -= 0.5;
+            runSimulationTick();
+            if (!game || game.phase === 'RESULT') break;
+          }
+        }
+
+        if (game && game.phase === 'DILEMMA_SLOW') {
+          game.dilemmaCountdown = Math.max(0, game.dilemmaCountdown - realDt);
+          document.getElementById('dilemmaTimerText').textContent = game.dilemmaCountdown.toFixed(1) + 's';
+          document.getElementById('dilemmaTimerBar').style.width = `${(game.dilemmaCountdown / 4.0) * 100}%`;
+          if (game.dilemmaCountdown <= 0) resolveDilemma('B');
+        }
+      }
+
+      renderFrame();
+      requestAnimationFrame(mainLoop);
+    }
+
+    // ==================== 14. HUD & INSPECTOR UPDATES ====================
+    function formatTime(sec) {
+      const rem = Math.max(0, Math.ceil(300 - sec));
+      return `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+    }
+
+    function showTicker(msg) {
+      const el = document.getElementById('eventTicker');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(tickerTimer);
+      tickerTimer = setTimeout(() => el.classList.add('opacity-0'), 3600);
+    }
+
+    function updateToolButtons() {
+      document.getElementById('toolBuildBtn').classList.toggle('active', actionMode === 'BUILD');
+      document.getElementById('toolRepairBtn').classList.toggle('active', actionMode === 'REPAIR');
+      document.getElementById('toolPowerBtn').classList.toggle('active', actionMode === 'POWER');
+      document.getElementById('toolClearBtn').classList.toggle('active', actionMode === 'CLEAR');
+    }
+
+    function updateInspector() {
+      const textEl = document.getElementById('inspectorText');
+      const actWrap = document.getElementById('inspectorActions');
+      const btnRep = document.getElementById('btnQuickRepair');
+      const btnPwr = document.getElementById('btnQuickPower');
+      const btnPwrLabel = document.getElementById('btnQuickPowerLabel');
+      const btnClr = document.getElementById('btnQuickClear');
+      const btnClrLabel = document.getElementById('btnQuickClearLabel');
+
+      if (!game) return;
+      const tile = inspectedTileId ? game.tiles[inspectedTileId] : null;
+
+      if (tile && tile.building) {
+        const b = tile.building;
+        const spec = BUILDINGS[b.type];
+        actWrap.classList.remove('hidden');
+        actWrap.classList.add('flex');
+        if (b.isRuined) {
+          textEl.textContent = `${spec.name} (파손됨 — 철거 10 광물)`;
+          btnRep.classList.add('hidden');
+          btnPwr.classList.add('hidden');
+          btnClr.classList.remove('hidden');
+          btnClrLabel.textContent = '철거 -10';
+        } else {
+          const syn = getTileSynergyInfo(tile);
+          const synStr = syn.notes.length ? ` · ${syn.notes[0]}` : '';
+          const stateStr = b.isBlackout ? '정전' : (b.isPowered ? '가동' : '꺼짐');
+          const refund = Math.floor(getBuildingCost(b.type) * 0.5);
+          textEl.textContent = `${spec.short} | HP ${Math.ceil(b.hp)}/${b.maxHp} | ${stateStr}${synStr}`;
+          btnRep.classList.toggle('hidden', b.hp >= b.maxHp);
+          btnPwr.classList.remove('hidden');
+          btnPwrLabel.textContent = b.isPowered ? '끄기' : '켜기';
+          btnClr.classList.remove('hidden');
+          btnClrLabel.textContent = `철거 +${refund}`;
+        }
+      } else {
+        actWrap.classList.add('hidden');
+        actWrap.classList.remove('flex');
+        if (actionMode === 'BUILD' && selectedBuilding) {
+          const b = BUILDINGS[selectedBuilding];
+          textEl.textContent = `${b.name} (${getBuildingCost(selectedBuilding)} 광물) — ${b.desc}`;
+        } else if (actionMode === 'REPAIR') {
+          textEl.textContent = '수리 모드: 파손된 건물을 탭하세요 (광물 15)';
+        } else if (actionMode === 'POWER') {
+          textEl.textContent = '전원 모드: 건물을 탭해 전원을 켜거나 끕니다';
+        } else if (actionMode === 'CLEAR') {
+          textEl.textContent = '철거 모드: 완공 건물(50% 환불) 또는 파손 잔해(-10)를 탭하세요';
+        } else {
+          textEl.textContent = '건물을 선택하거나 타일을 탭하세요';
+        }
+      }
+    }
+
+    function updateHudDOM() {
+      if (!game) return;
+      const r = game.resources;
+      document.getElementById('hudTimer').textContent = formatTime(game.elapsedSeconds);
+      document.getElementById('hudSol').textContent = `${game.sol}/50솔`;
+      document.getElementById('hudSolShort').textContent = game.sol;
+      document.getElementById('hudTimelineBar').style.width = `${(game.elapsedSeconds / 300) * 100}%`;
+
+      const tOffset = 87.96 * (1 - game.elapsedSeconds / 300);
+      document.getElementById('hudTimerRing').setAttribute('stroke-dashoffset', tOffset.toFixed(1));
+
+      const wIcon = document.getElementById('hudWeatherIcon');
+      const wText = document.getElementById('hudWeatherText');
+      if (game.weather === 'STORM_SEVERE') {
+        wIcon.innerHTML = ICONS.wind; wIcon.style.color = COLORS.accent;
+        wText.textContent = '강한폭풍'; wText.style.color = COLORS.accent;
+      } else if (game.weather === 'STORM_MILD') {
+        wIcon.innerHTML = ICONS.wind; wIcon.style.color = COLORS.accent;
+        wText.textContent = '약한폭풍'; wText.style.color = COLORS.accent;
+      } else if (game.meteors.length > 0) {
+        wIcon.innerHTML = ICONS.meteor; wIcon.style.color = COLORS.accent;
+        wText.textContent = '운석우'; wText.style.color = COLORS.accent;
+      } else {
+        wIcon.innerHTML = ICONS.sun; wIcon.style.color = COLORS.muted;
+        wText.textContent = '맑음'; wText.style.color = COLORS.primary;
+      }
+
+      document.getElementById('hudPowerGen').textContent = Math.round(r.powerGen);
+      document.getElementById('hudPowerUse').textContent = Math.round(r.powerUse);
+      const pDiff = Math.round(r.powerGen - r.powerUse);
+      const pDel = document.getElementById('hudPowerDelta');
+      pDel.textContent = pDiff >= 0 ? `+${pDiff}` : `${pDiff}`;
+      pDel.style.color = pDiff >= 0 ? COLORS.muted : COLORS.accent;
+      document.getElementById('resPowerBox').style.borderColor = pDiff < 0 ? COLORS.accent : 'rgba(204,197,185,0.2)';
+
+      const o2Pct = Math.round(r.oxygen);
+      document.getElementById('hudO2Val').textContent = `${o2Pct}%`;
+      const o2Ring = document.getElementById('hudO2Ring');
+      o2Ring.setAttribute('stroke-dashoffset', (75.4 * (1 - o2Pct / 100)).toFixed(1));
+      o2Ring.setAttribute('stroke', o2Pct <= 20 ? COLORS.accent : COLORS.primary);
+      const o2Del = document.getElementById('hudO2Delta');
+      o2Del.textContent = `${r.netOxygen >= 0 ? '+' : ''}${r.netOxygen.toFixed(1)}/s`;
+      o2Del.style.color = r.netOxygen >= 0 ? COLORS.muted : COLORS.accent;
+
+      const suf = document.getElementById('suffocationBanner');
+      if (game.suffocationTimer > 0) {
+        suf.classList.remove('hidden');
+        document.getElementById('suffocationSec').textContent = Math.max(0, 10 - game.suffocationTimer).toFixed(1);
+      } else {
+        suf.classList.add('hidden');
+      }
+
+      document.getElementById('hudMinVal').textContent = Math.floor(r.minerals);
+      document.getElementById('hudMinDelta').textContent = `+${r.netMinerals.toFixed(1)}/s`;
+      document.getElementById('hudPopVal').textContent = r.population;
+      document.getElementById('hudPopMax').textContent = r.maxPopulation;
+      const popStat = document.getElementById('hudPopStatus');
+      popStat.textContent = r.population > r.maxPopulation ? '과밀' : '안정';
+      popStat.style.color = r.population > r.maxPopulation ? COLORS.accent : COLORS.muted;
+
+      for (const type of BUILDING_ORDER) {
+        const btn = document.getElementById(`buildBtn_${type}`);
+        if (!btn) continue;
+        btn.classList.toggle('opacity-45', r.minerals < getBuildingCost(type));
+        btn.classList.toggle('active', actionMode === 'BUILD' && selectedBuilding === type);
+      }
+    }
+
+    function renderBuildDock() {
+      const dock = document.getElementById('buildDock');
+      dock.innerHTML = BUILDING_ORDER.map(type => {
+        const b = BUILDINGS[type];
+        const cost = getBuildingCost(type);
+        const pwr = b.power > 0 ? `+${b.power}` : `${b.power}`;
+        return `
+          <button id="buildBtn_${type}" data-type="${type}" class="build-slot rounded-xl px-2 py-1.5 flex flex-col items-center justify-between text-center">
+            <div class="w-full flex items-center justify-between text-[9px] font-mono-num text-[#CCC5B9]">
+              <span>${b.key}</span>
+              <span class="text-[#EB5E28] font-bold">${cost}</span>
+            </div>
+            <div class="flex flex-col items-center my-0.5">
+              <span class="w-4 h-4 text-[#FFFCF2]">${ICONS[type]}</span>
+              <span class="text-[11px] font-bold text-[#FFFCF2] leading-tight mt-0.5">${b.short}</span>
+            </div>
+            <div class="font-mono-num text-[9px] text-[#CCC5B9]">전력 ${pwr}</div>
+          </button>
+        `;
+      }).join('');
+
+      dock.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          actionMode = 'BUILD';
+          selectedBuilding = btn.dataset.type;
+          inspectedTileId = null;
+          updateToolButtons();
+          updateInspector();
+          updateHudDOM();
+          Sound.click();
+        });
+      });
+    }
+
+    // ==================== 15. LOBBY, HELP & REAL-RECORDS LEADERBOARD ====================
+    function renderCommanders() {
+      const el = document.getElementById('commanderList');
+      el.innerHTML = Object.values(COMMANDERS).map(c => `
+        <button data-cmd="${c.id}" class="cmd-card ${appConfig.commander === c.id ? 'selected' : ''} rounded-xl p-3 text-left flex items-center gap-3">
+          <div class="w-14 py-1.5 rounded-xl bg-[#403D39] border border-[rgba(204,197,185,0.2)] flex flex-col items-center justify-center shrink-0">
+            <span class="w-5 h-5 text-[#EB5E28]">${ICONS[c.iconKey]}</span>
+            <span class="text-[10px] font-bold text-[#FFFCF2] mt-1 leading-none">${c.shortLabel}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-[#FFFCF2]">${c.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#403D39] text-[#CCC5B9] font-semibold">${c.tag}</span>
+            </div>
+            <p class="text-[11px] text-[#CCC5B9] mt-1 leading-snug">${c.desc}</p>
+          </div>
+        </button>
+      `).join('');
+
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appConfig.commander = btn.dataset.cmd;
+          Sound.click();
+          renderCommanders();
+        });
+      });
+    }
+
+    function generateCallsign() {
+      return `${CALLSIGN_PREFIX[Math.floor(Math.random() * CALLSIGN_PREFIX.length)]}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function validateNickname() {
+      const inp = document.getElementById('nicknameInput');
+      const err = document.getElementById('nicknameError');
+      const btn = document.getElementById('btnStartMission');
+      const cleaned = inp.value.replace(/[^가-힣a-zA-Z0-9\-_]/g, '');
+      if (cleaned !== inp.value) inp.value = cleaned;
+      const val = cleaned.trim();
+      const bad = PROFANITY_LIST.some(w => val.toLowerCase().includes(w));
+
+      if (bad) {
+        err.textContent = '사용할 수 없는 닉네임입니다';
+        inp.style.borderColor = COLORS.accent;
+        btn.disabled = true;
+        return false;
+      }
+      if (val.length < 2 || val.length > 12) {
+        err.textContent = '2~12자 이내로 입력해 주세요';
+        inp.style.borderColor = COLORS.accent;
+        btn.disabled = true;
+        return false;
+      }
+      err.textContent = '';
+      inp.style.borderColor = 'rgba(204,197,185,0.28)';
+      btn.disabled = false;
+      appConfig.nickname = val;
+      return true;
+    }
+
+    function updateModeSwitch() {
+      document.getElementById('modeStandardBtn').classList.toggle('active', appConfig.mode === 'STANDARD');
+      document.getElementById('modeDailyBtn').classList.toggle('active', appConfig.mode === 'DAILY');
+      document.getElementById('dailySeedLabel').textContent = appConfig.mode === 'DAILY' ? `오늘의 시드: ${getTodaySeed()}` : '무작위 지형';
+    }
+
+    const HELP_SLIDES = [
+      {
+        title: '1/3 · 300초 생존 목표와 3대 자원',
+        html: `
+          <div class="space-y-2.5">
+            <p class="text-[#CCC5B9]">지구 보급선이 도착하는 <b class="text-[#FFFCF2]">50솔(300초)</b>까지 7×7 분화구 기지를 유지하세요.</p>
+            <div class="surface-recessed rounded-xl p-3 space-y-2">
+              <div class="pb-2 dashed-divider"><b class="text-[#EB5E28]">전력</b> — 부족해지면 소모량이 큰 시설(실드 → 드릴 → 온실 → 주거돔) 순서로 자동 정전됩니다.</div>
+              <div class="pb-2 dashed-divider"><b class="text-[#FFFCF2]">산소</b> — 인구에 비례해 소모됩니다. <b class="text-[#EB5E28]">0% 도달 후 10초 경과 시 즉시 패배</b>합니다.</div>
+              <div><b class="text-[#CCC5B9]">광물</b> — 건물 건설, 긴급 수리(15), 파손 잔해 철거(10)에 사용합니다.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '2/3 · 7×7 육각 시너지 배치 공식',
+        html: `
+          <div class="space-y-2.5">
+            <p class="text-[#CCC5B9]">인접한 6개 타일의 조합에 따라 생산 효율이 크게 달라집니다.</p>
+            <div class="surface-recessed rounded-xl p-3 space-y-2">
+              <div class="pb-2 dashed-divider"><b class="text-[#FFFCF2]">온실 + 수빙 / 주거돔</b> — 1칸 인접 시 산소 생산량 <b class="text-[#EB5E28]">+40%</b> (식물학자 +60%).</div>
+              <div class="pb-2 dashed-divider"><b class="text-[#FFFCF2]">드릴</b> — <b class="text-[#CCC5B9]">광맥</b> 타일 전용. 인접 주거돔 1개당 효율 <b class="text-[#EB5E28]">+15%</b> 추가.</div>
+              <div><b class="text-[#EB5E28]">원자로 주의</b> — 날씨 무관 +40 전력을 생산하지만, 인접한 <b>주거돔의 효율이 -20%</b> 하락합니다.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '3/3 · PC 및 모바일 조작법 (철거/전원)',
+        html: `
+          <div class="space-y-2.5">
+            <div class="surface-recessed rounded-xl p-3 space-y-1.5">
+              <div><b class="text-[#EB5E28]">PC:</b> 빈 타일 좌클릭(건설) · 파손 건물 좌클릭(수리) · 건물 우클릭(전원 켜기/끄기)</div>
+              <div><b class="text-[#EB5E28]">모바일:</b> 하단 <b>[건설 / 수리 / 전원 / 철거]</b> 버튼으로 전환하거나, 건물을 탭해 우측 빠른 제어 버튼을 누르세요.</div>
+              <div><b class="text-[#FFFCF2]">철거:</b> 완공 건물은 비용의 <b>50% 광물 환불</b>, 파손 잔해는 <b>10 광물</b>로 제거합니다.</div>
+            </div>
+            <div class="text-[11px] font-mono-num text-[#CCC5B9] text-center">
+              단축키: [1~6] 건물 · [X/Del] 철거 · [Space] 해제 · [H] 도움말 · [ESC] 닫기
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderHelpSlide() {
+      const s = HELP_SLIDES[helpSlideIndex];
+      document.getElementById('helpSlideTitle').textContent = s.title;
+      document.getElementById('helpSlideBody').innerHTML = s.html;
+      document.getElementById('btnHelpPrev').disabled = helpSlideIndex === 0;
+      document.getElementById('btnHelpPrev').classList.toggle('opacity-40', helpSlideIndex === 0);
+      document.getElementById('helpNextLabel').textContent = helpSlideIndex === HELP_SLIDES.length - 1 ? '완료' : '다음';
+      document.getElementById('helpDots').innerHTML = HELP_SLIDES.map((_, i) =>
+        `<span class="w-2 h-2 rounded-full ${i === helpSlideIndex ? 'bg-[#EB5E28]' : 'bg-[#CCC5B9] opacity-30'}"></span>`
+      ).join('');
+    }
+
+    function openHelpModal(fromInGame = false) {
+      helpSlideIndex = 0;
+      renderHelpSlide();
+      const badge = document.getElementById('helpPauseBadge');
+      if (fromInGame && game) {
+        badge.classList.remove('hidden');
+        if (!game.helpPauseUsed) {
+          game.helpPauseUsed = true;
+          game.helpPauseRemaining = 5.0;
+          badge.textContent = '일시정지 (5.0s)';
+        } else {
+          badge.textContent = '실시간 진행 중';
+        }
+      } else {
+        badge.classList.add('hidden');
+      }
+      document.getElementById('helpModal').classList.remove('hidden');
+      Sound.click();
+    }
+
+    function renderLeaderboardModal() {
+      const today = getTodaySeed();
+      document.getElementById('tabLbDaily').classList.toggle('active', lbActiveTab === 'DAILY');
+      document.getElementById('tabLbAll').classList.toggle('active', lbActiveTab === 'ALL');
+      updateLbSourceBadge();
+
+      const list = leaderboardEntries
+        .filter(e => lbActiveTab === 'DAILY' ? (e.mode === 'DAILY' && e.seed === today) : true)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 50);
+
+      const emptyEl = document.getElementById('lbEmptyState');
+      const tableEl = document.getElementById('lbTable');
+
+      if (list.length === 0) {
+        emptyEl.classList.remove('hidden');
+        tableEl.classList.add('hidden');
+        document.getElementById('lbTableBody').innerHTML = '';
+        document.getElementById('lbMyBestText').textContent = '기록 없음';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      tableEl.classList.remove('hidden');
+
+      document.getElementById('lbTableBody').innerHTML = list.map((e, i) => {
+        const rank = i + 1;
+        const isMe = e.playerId === playerId;
+        const cmd = COMMANDERS[e.commander] || COMMANDERS.ENGINEER;
+        const rankBadge = rank <= 3
+          ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-mono-num font-black ${rank === 1 ? 'bg-[#EB5E28] text-[#FFFCF2]' : 'bg-[#252422] border border-[rgba(204,197,185,0.4)] text-[#FFFCF2]'}">${rank}</span>`
+          : `<span class="font-mono-num text-[#CCC5B9]">${rank}</span>`;
+        return `
+          <tr class="dashed-divider ${isMe ? 'bg-[#252422] text-[#FFFCF2] font-bold' : 'text-[#FFFCF2]'}">
+            <td class="py-2 px-2">${rankBadge}</td>
+            <td class="py-2 px-2">
+              <div class="inline-flex flex-col items-center leading-none">
+                <span class="w-4 h-4 text-[#CCC5B9]">${ICONS[cmd.iconKey]}</span>
+                <span class="text-[9px] text-[#CCC5B9] mt-0.5">${cmd.shortLabel}</span>
+              </div>
+            </td>
+            <td class="py-2 px-2 truncate max-w-[120px]">${escapeHtml(e.nickname)} ${isMe ? '<span class="text-[10px] text-[#EB5E28]">(나)</span>' : ''}</td>
+            <td class="py-2 px-2 text-right font-mono-num font-bold text-[#EB5E28]">${e.score.toLocaleString()}</td>
+            <td class="py-2 px-2 text-right font-mono-num text-[#CCC5B9] hidden sm:table-cell">${e.survivedSols}솔 / ${e.finalPopulation}명</td>
+            <td class="py-2 px-2 text-center font-mono-num font-black">${e.grade}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const myBest = list.find(e => e.playerId === playerId);
+      const myRank = myBest ? list.findIndex(e => e.id === myBest.id) + 1 : null;
+      document.getElementById('lbMyBestText').textContent = myBest
+        ? `${myRank}위 · ${myBest.score.toLocaleString()}점 (${myBest.grade})`
+        : '기록 없음';
+    }
+
+    function updateUtcCountdown() {
+      const now = new Date();
+      const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+      const diff = Math.max(0, Math.floor((next - now.getTime()) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      document.getElementById('lbResetTimer').textContent = `오늘의 화성 초기화까지 ${h}:${m}:${s}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // ==================== 16. FLOW & UNIFIED POINTER INPUT ====================
+    function startMissionFlow() {
+      if (!validateNickname()) return;
+      localStorage.setItem('red5_nickname', appConfig.nickname);
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('playingHudTop').classList.remove('hidden');
+      document.getElementById('playingHudBottom').classList.remove('hidden');
+      resizeCanvas();
+      createNewGame();
+    }
+
+    function returnToLobby() {
+      Sound.setWind(false);
+      game = null;
+      document.getElementById('playingHudTop').classList.add('hidden');
+      document.getElementById('playingHudBottom').classList.add('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('dilemmaModal').classList.add('hidden');
+      document.getElementById('quitModal').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+    }
+
+    let activePointerId = null;
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const tile = getTileAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      hoveredTileId = tile ? tile.id : null;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return; // handled by contextmenu
+      activePointerId = e.pointerId;
+      const rect = canvas.getBoundingClientRect();
+      const tile = getTileAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      hoveredTileId = tile ? tile.id : null;
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.button === 2 || e.pointerId !== activePointerId) return;
+      activePointerId = null;
+      const rect = canvas.getBoundingClientRect();
+      const tile = getTileAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      handleTileTap(tile);
+    });
+
+    canvas.addEventListener('pointercancel', () => {
+      activePointerId = null;
+    });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const tile = getTileAtPoint(e.clientX - rect.left, e.clientY - rect.top);
+      toggleTilePower(tile);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const helpOpen = !document.getElementById('helpModal').classList.contains('hidden');
+      const lbOpen = !document.getElementById('leaderboardModal').classList.contains('hidden');
+
+      if (e.key === 'Escape') {
+        if (helpOpen) { document.getElementById('helpModal').classList.add('hidden'); if (game) game.helpPauseRemaining = 0; }
+        else if (lbOpen) document.getElementById('leaderboardModal').classList.add('hidden');
+        else { selectedBuilding = null; inspectedTileId = null; updateInspector(); updateHudDOM(); }
+        return;
+      }
+
+      if (helpOpen) {
+        if (e.key === 'ArrowRight' && helpSlideIndex < HELP_SLIDES.length - 1) { helpSlideIndex++; renderHelpSlide(); }
+        else if (e.key === 'ArrowLeft' && helpSlideIndex > 0) { helpSlideIndex--; renderHelpSlide(); }
+        return;
+      }
+
+      if (!game || game.phase !== 'PLAYING') return;
+      if (e.key >= '1' && e.key <= '6') {
+        actionMode = 'BUILD';
+        selectedBuilding = BUILDING_ORDER[Number(e.key) - 1];
+        inspectedTileId = null;
+        updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click();
+      } else if (e.key.toLowerCase() === 'x' || e.key === 'Delete') {
+        actionMode = 'CLEAR';
+        updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click();
+      } else if (e.code === 'Space') {
+        e.preventDefault(); selectedBuilding = null; inspectedTileId = null; updateInspector(); updateHudDOM();
+      } else if (e.key.toLowerCase() === 'h') {
+        openHelpModal(true);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      hydrateStaticIcons();
+      initFirebaseLeaderboard();
+      new ResizeObserver(resizeCanvas).observe(container);
+      resizeCanvas();
+
+      const savedNick = localStorage.getItem('red5_nickname') || generateCallsign();
+      document.getElementById('nicknameInput').value = savedNick;
+      validateNickname();
+      renderCommanders();
+      updateModeSwitch();
+      updateUtcCountdown();
+      setInterval(updateUtcCountdown, 1000);
+
+      document.getElementById('nicknameInput').addEventListener('input', validateNickname);
+      document.getElementById('btnRandomNick').addEventListener('click', () => {
+        document.getElementById('nicknameInput').value = generateCallsign();
+        validateNickname();
+        Sound.click();
+      });
+
+      document.getElementById('modeStandardBtn').addEventListener('click', () => { appConfig.mode = 'STANDARD'; updateModeSwitch(); Sound.click(); });
+      document.getElementById('modeDailyBtn').addEventListener('click', () => { appConfig.mode = 'DAILY'; updateModeSwitch(); Sound.click(); });
+
+      document.getElementById('btnStartMission').addEventListener('click', startMissionFlow);
+      document.getElementById('btnQuickRestart').addEventListener('click', startMissionFlow);
+      document.getElementById('btnResultLobby').addEventListener('click', returnToLobby);
+
+      document.getElementById('btnLobbyMute').addEventListener('click', () => Sound.toggleMute());
+      document.getElementById('btnHudMute').addEventListener('click', () => Sound.toggleMute());
+
+      // Action Mode Switch
+      document.getElementById('toolBuildBtn').addEventListener('click', () => { actionMode = 'BUILD'; updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click(); });
+      document.getElementById('toolRepairBtn').addEventListener('click', () => { actionMode = 'REPAIR'; updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click(); });
+      document.getElementById('toolPowerBtn').addEventListener('click', () => { actionMode = 'POWER'; updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click(); });
+      document.getElementById('toolClearBtn').addEventListener('click', () => { actionMode = 'CLEAR'; updateToolButtons(); updateInspector(); updateHudDOM(); Sound.click(); });
+
+      // Quick Inspector Buttons
+      document.getElementById('btnQuickRepair').addEventListener('click', () => { if (game && inspectedTileId) repairTile(game.tiles[inspectedTileId]); });
+      document.getElementById('btnQuickPower').addEventListener('click', () => { if (game && inspectedTileId) toggleTilePower(game.tiles[inspectedTileId]); });
+      document.getElementById('btnQuickClear').addEventListener('click', () => { if (game && inspectedTileId) demolishTile(game.tiles[inspectedTileId]); });
+
+      // Help Modal
+      document.getElementById('btnLobbyHelp').addEventListener('click', () => openHelpModal(false));
+      document.getElementById('btnHudHelp').addEventListener('click', () => openHelpModal(true));
+      document.getElementById('btnCloseHelp').addEventListener('click', () => {
+        document.getElementById('helpModal').classList.add('hidden');
+        if (game) game.helpPauseRemaining = 0;
+      });
+      document.getElementById('btnHelpPrev').addEventListener('click', () => { if (helpSlideIndex > 0) { helpSlideIndex--; renderHelpSlide(); Sound.click(); } });
+      document.getElementById('btnHelpNext').addEventListener('click', () => {
+        if (helpSlideIndex < HELP_SLIDES.length - 1) { helpSlideIndex++; renderHelpSlide(); Sound.click(); }
+        else { document.getElementById('helpModal').classList.add('hidden'); if (game) game.helpPauseRemaining = 0; }
+      });
+
+      // Quit Modal
+      document.getElementById('btnHudQuit').addEventListener('click', () => document.getElementById('quitModal').classList.remove('hidden'));
+      document.getElementById('btnCancelQuit').addEventListener('click', () => document.getElementById('quitModal').classList.add('hidden'));
+      document.getElementById('btnConfirmQuit').addEventListener('click', returnToLobby);
+
+      // Dilemma
+      document.getElementById('btnDilemmaA').addEventListener('click', () => resolveDilemma('A'));
+      document.getElementById('btnDilemmaB').addEventListener('click', () => resolveDilemma('B'));
+
+      // Leaderboard
+      const openLb = () => { renderLeaderboardModal(); document.getElementById('leaderboardModal').classList.remove('hidden'); Sound.click(); };
+      document.getElementById('btnLobbyLeaderboard').addEventListener('click', openLb);
+      document.getElementById('btnResultLeaderboard').addEventListener('click', openLb);
+      document.getElementById('btnCloseLeaderboard').addEventListener('click', () => document.getElementById('leaderboardModal').classList.add('hidden'));
+      document.getElementById('tabLbDaily').addEventListener('click', () => { lbActiveTab = 'DAILY'; renderLeaderboardModal(); Sound.click(); });
+      document.getElementById('tabLbAll').addEventListener('click', () => { lbActiveTab = 'ALL'; renderLeaderboardModal(); Sound.click(); });
+
+      requestAnimationFrame(mainLoop);
+    });
+  </script>
+</body>
+</html>
