@@ -2838,5 +2838,67 @@
       requestAnimationFrame(mainLoop);
     });
   </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+  apiKey: "AIzaSyCiKx02l0SR7FgBbcUnQf8PweIF4jZ62Ms",
+  authDomain: "red5-mars-survival.firebaseapp.com",
+  projectId: "red5-mars-survival",
+  storageBucket: "red5-mars-survival.firebasestorage.app",
+  messagingSenderId: "393888784399",
+  appId: "1:393888784399:web:ddc88b6b822e1f9aebc37a"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const scoresRef = collection(db, "scores");
+
+  // 기존 게임 스크립트에서 호출할 수 있도록 전역 객체로 노출
+  window.CloudLeaderboard = {
+    // 1) 게임 종료 시 점수 등록
+    async saveScore(entry) {
+      await addDoc(scoresRef, {
+        playerId: entry.playerId,
+        nickname: entry.nickname,
+        commander: entry.commander,
+        mode: entry.mode,
+        seed: entry.seed,
+        score: Number(entry.score),
+        grade: entry.grade,
+        survivedSols: Math.floor(entry.survivedSols),
+        finalPopulation: Math.floor(entry.finalPopulation),
+        createdAt: serverTimestamp()
+      });
+    },
+
+    // 2) 역대 최고 기록 상위 50명 실시간 구독
+    subscribeAllTime(onUpdate) {
+      const q = query(scoresRef, orderBy("score", "desc"), limit(50));
+      return onSnapshot(q, (snapshot) => {
+        const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        onUpdate(list);
+      });
+    },
+
+    // 3) 오늘의 화성(Daily Seed) 상위 50명 실시간 구독
+    subscribeDaily(todaySeed, onUpdate) {
+      const q = query(
+        scoresRef,
+        where("mode", "==", "DAILY"),
+        where("seed", "==", todaySeed),
+        orderBy("score", "desc"),
+        limit(50)
+      );
+      return onSnapshot(q, (snapshot) => {
+        const list = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        onUpdate(list);
+      });
+    }
+  };
+</script>
 </body>
 </html>
